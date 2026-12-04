@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>موظفي AI - تحكم كامل في قناتك</title>
+<meta name="description" content="موظف ذكاء اصطناعي يتحكم في ستوديو اليوتيوب تاعك: يصنع فيديوهات، ينشر، يرد على التعليقات، ويحلل القناة.">
+<meta name="theme-color" content="#FF0000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F0F0F; --card:#1A1A1A; --border:#272727; --text:#F1F1F1; --mut:#AAAAAA;
+  --red:#FF0000; --red-d:#CC0000; --green:#22C55E; --yellow:#F59E0B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Cairo',system-ui,sans-serif;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit}
+a{color:#ff6b6b}
+.wrap{max-width:1000px;margin:0 auto;padding:16px 14px 60px}
+/* ===== الهيدر والتنقل ===== */
+.sticky-top{position:sticky;top:0;z-index:60;background:rgba(15,15,15,.97);border-bottom:1px solid var(--border)}
+.topbar{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.logo svg{width:44px;height:44px;flex:none}
+.brand{font-weight:900;font-size:21px;line-height:1.1}
+.brand small{display:block;color:var(--mut);font-size:11px;font-weight:600}
+#btnInstallHeader{margin-inline-start:auto;background:var(--red);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 18px rgba(255,0,0,.35)}
+#btnInstallHeader.installed{background:#14532d;box-shadow:none}
+.tabs{max-width:1000px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:4px 14px 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--mut);font-size:14px;font-weight:700}
+.tab.on{background:var(--red);color:#fff;border-color:var(--red)}
+.tab.admin-tab{border-color:#7f1d1d;color:#fca5a5}
+.tab.admin-tab.on{background:#7f1d1d;color:#fff}
+/* ===== عناصر عامة ===== */
+.view{display:none}
+.view.on{display:block}
+h1{font-size:24px;font-weight:900;margin:6px 0 16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:18px;font-weight:800;margin-bottom:10px}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:800;background:#262626;color:var(--text);border:1px solid var(--border)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-red:active{background:var(--red-d)}
+.btn-green{background:var(--green);color:#052e12;border-color:var(--green)}
+.btn-block{width:100%}
+.btn-sm{padding:8px 12px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.55;cursor:default}
+.inp{width:100%;background:#111;border:1px solid var(--border);border-radius:12px;color:var(--text);padding:13px 14px;font-size:16px;outline:none}
+.inp:focus{border-color:var(--red)}
+textarea.inp{resize:vertical;min-height:70px;line-height:1.8}
+label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-weight:700}
+.err{display:none;background:#3b0a0a;border:1px solid #7f1d1d;color:#fca5a5;border-radius:12px;padding:11px 13px;font-size:14px;margin-top:10px;line-height:1.8}
+.okbox{display:none;background:#052e12;border:1px solid #14532d;color:#86efac;border-radius:12px;padding:11px 13px;font-size:14px;margin-top:10px;line-height:1.8}
+.warnbox{background:#2f2103;border:1px solid #92600a;color:#fcd34d;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.9}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.b-green{background:#052e12;color:#4ade80;border:1px solid #14532d}
+.b-red{background:#3b0a0a;color:#f87171;border:1px solid #7f1d1d}
+.b-yellow{background:#2f2103;color:#fbbf24;border:1px solid #92600a}
+.b-gray{background:#262626;color:var(--mut);border:1px solid var(--border)}
+.grid{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+.stat .ic{font-size:20px}
+.stat b{display:block;font-size:23px;font-weight:900;margin:4px 0 2px}
+.stat span{color:var(--mut);font-size:13px}
+.live-dot{width:11px;height:11px;border-radius:50%;background:var(--green);flex:none;animation:pulse 1.3s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.feed-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--border);font-size:14px;line-height:1.8}
+.feed-item:last-child{border-bottom:0}
+.feed-item .t{color:var(--mut);font-size:12px;white-space:nowrap;padding-top:3px}
+.progress{height:13px;background:#262626;border-radius:99px;overflow:hidden}
+.progress>i{display:block;height:100%;border-radius:99px;background:var(--yellow)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:190px;padding-top:22px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar{width:100%;border-radius:8px 8px 0 0;min-height:8px;position:relative}
+.bar i{position:absolute;top:-21px;right:0;left:0;text-align:center;font-style:normal;font-size:11px;color:var(--mut)}
+.bar-col span{font-size:11px;color:var(--mut);text-align:center;line-height:1.4}
+.chip{display:inline-block;background:#262626;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;margin:0 0 8px 8px}
+.chip:active{border-color:var(--red)}
+/* المفاتيح */
+.sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px dashed var(--border)}
+.sw-row:last-child{border-bottom:0}
+.sw{position:relative;width:56px;height:31px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw .tr{position:absolute;inset:0;background:#333;border-radius:99px;transition:.2s;cursor:pointer}
+.sw .tr:before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3.5px;inset-inline-start:4px;transition:.2s}
+.sw input:checked + .tr{background:var(--green)}
+.sw input:checked + .tr:before{transform:translateX(-24px)}
+.sw.red input:checked + .tr{background:var(--red)}
+/* النوافذ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+.overlay.on{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;max-width:400px;width:100%;text-align:center}
+.modal svg{width:84px;height:84px}
+.sheet{position:fixed;right:12px;left:12px;bottom:12px;z-index:90;background:#1f1f1f;border:1px solid var(--border);border-radius:18px;padding:14px 16px;display:none;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.sheet.on{display:block}
+#toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%) translateY(90px);background:#1f1f1f;border:1px solid var(--green);color:var(--text);border-radius:14px;padding:12px 18px;font-size:14px;font-weight:700;z-index:200;transition:transform .3s;max-width:92vw;text-align:center;line-height:1.8}
+#toast.on{transform:translateX(50%) translateY(0)}
+#toast.bad{border-color:var(--red)}
+.thumb-ph{aspect-ratio:16/9;background:linear-gradient(135deg,#450a0a,#991b1b 55%,#450a0a);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;border:1px solid #7f1d1d}
+.thumb-ph .play{width:58px;height:58px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;padding-inline-start:4px}
+.rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px dashed var(--border);font-size:14px;line-height:1.8;flex-wrap:wrap}
+.rowline:last-child{border-bottom:0}
+.steps-gen{display:none}
+.steps-gen.on{display:block}
+.gstep{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:15px;color:var(--mut)}
+.gstep .dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.gstep.doing{color:var(--text)}
+.gstep.doing .dot{border-color:var(--yellow);animation:pulse 1s infinite}
+.gstep.done{color:var(--text)}
+.gstep.done .dot{border-color:var(--green);background:#052e12;color:#4ade80}
+.plan-hot{border-color:var(--red);position:relative}
+.plan-price{font-size:30px;font-weight:900}
+.plan-price small{font-size:14px;color:var(--mut);font-weight:600}
+.kfaya{font-size:13px;color:var(--mut);line-height:2}
+.kfaya li{margin-inline-start:18px}
+.login-logo{text-align:center;padding:26px 0 8px}
+.login-logo svg{width:110px;height:110px}
+.hidden{display:none !important}
+@media (min-width:760px){
+  h1{font-size:29px}
+  .wrap{padding:22px 20px 70px}
+  .bars{gap:14px}
+}
+</style>
+</head>
+<body>
+
+<div class="sticky-top">
+  <div class="topbar">
+    <div class="logo" id="logoTap" title="موظفي AI">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><rect x="28" y="118" width="200" height="112" rx="24" fill="#FF0000"/><path d="M108 148 L168 174 L108 200 Z" fill="#FFFFFF"/><rect x="103" y="74" width="50" height="34" rx="8" fill="#2A2A2A" stroke="#3A3A3A" stroke-width="2"/><path d="M128 76 L121 84 L128 100 L135 84 Z" fill="#FF0000"/><path d="M128 100 L123 108 L128 116 L133 108 Z" fill="#FF0000"/><rect x="88" y="22" width="80" height="56" rx="16" fill="#1A1A1A" stroke="#3A3A3A" stroke-width="2"/><line x1="128" y1="22" x2="128" y2="10" stroke="#AAAAAA" stroke-width="4" stroke-linecap="round"/><circle cx="128" cy="8" r="5" fill="#FF0000"/><circle cx="110" cy="48" r="7" fill="#22C55E"/><circle cx="146" cy="48" r="7" fill="#22C55E"/><rect x="114" y="64" width="28" height="5" rx="2.5" fill="#AAAAAA"/><rect x="80" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><rect x="168" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><path d="M103 82 Q84 92 82 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M153 82 Q172 92 174 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+      <div class="brand">موظفي AI<small>تحكم كامل في قناتك</small></div>
+    </div>
+    <button id="btnInstallHeader" type="button">📥 ثبت التطبيق</button>
+  </div>
+  <nav class="tabs hidden" id="tabsBar">
+    <button class="tab on" data-view="home" type="button">الرئيسية</button>
+    <button class="tab" data-view="doctor" type="button">الدكتور</button>
+    <button class="tab" data-view="maker" type="button">الصانع</button>
+    <button class="tab" data-view="comments" type="button">التعليقات</button>
+    <button class="tab" data-view="plans" type="button">الاشتراك</button>
+    <button class="tab" data-view="settings" type="button">الإعدادات</button>
+    <button class="tab admin-tab hidden" id="tabAdmin" data-view="admin" type="button">الأدمن</button>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- ============ صفحة الدخول ============ -->
+  <section class="view on" id="view-login">
+    <div class="login-logo">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><rect x="28" y="118" width="200" height="112" rx="24" fill="#FF0000"/><path d="M108 148 L168 174 L108 200 Z" fill="#FFFFFF"/><rect x="103" y="74" width="50" height="34" rx="8" fill="#2A2A2A" stroke="#3A3A3A" stroke-width="2"/><path d="M128 76 L121 84 L128 100 L135 84 Z" fill="#FF0000"/><path d="M128 100 L123 108 L128 116 L133 108 Z" fill="#FF0000"/><rect x="88" y="22" width="80" height="56" rx="16" fill="#1A1A1A" stroke="#3A3A3A" stroke-width="2"/><line x1="128" y1="22" x2="128" y2="10" stroke="#AAAAAA" stroke-width="4" stroke-linecap="round"/><circle cx="128" cy="8" r="5" fill="#FF0000"/><circle cx="110" cy="48" r="7" fill="#22C55E"/><circle cx="146" cy="48" r="7" fill="#22C55E"/><rect x="114" y="64" width="28" height="5" rx="2.5" fill="#AAAAAA"/><rect x="80" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><rect x="168" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><path d="M103 82 Q84 92 82 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M153 82 Q172 92 174 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+      <h1>موظفي AI</h1>
+      <p class="mut" style="line-height:1.9">موظف ذكاء اصطناعي يتحكم في ستوديو اليوتيوب تاعك:<br>يصنع فيديوهات، ينشر، يرد على التعليقات، ويحلل القناة ويعطيك الحل.</p>
+    </div>
+
+    <div class="card">
+      <h2>دخل كود التفعيل تاعك</h2>
+      <input class="inp" id="codeInput" dir="ltr" style="text-align:center;letter-spacing:1px;text-transform:uppercase" placeholder="XXXX-XXXX" autocomplete="off">
+      <div class="err" id="loginErr"></div>
+      <div class="okbox" id="loginOk"></div>
+      <button class="btn btn-red btn-block" id="btnActivate" type="button" style="margin-top:12px">فعل اشتراكي</button>
+      <button class="btn btn-block" id="btnTrial" type="button" style="margin-top:10px">🎁 جرّب مجانًا 3 أيام — بلا كود</button>
+      <p class="small mut" style="text-align:center;margin-top:8px" id="trialNote">التجربة المجانية مرة وحدة برك، وتخليك تشوف كلش من الداخل.</p>
+      <div style="text-align:center;margin-top:12px">
+        <a href="#" id="howCode">كيفاش نجيب كود؟</a>
+      </div>
+      <div class="hidden" id="howCodeBox" style="margin-top:12px;line-height:2;font-size:14px">
+        بسيطة: اشترك في وحدة من العروض الشهرية (شوف صفحة الاشتراك بعد الدخول ولا راسل الأدمن)، خلص، ويوصلك كود التفعيل تاعك. دخل الكود هنا ويتفتحلك التطبيق كامل.<br>
+        <span class="mut">أكواد تجريبية باش تجرب درك: <b dir="ltr">DEMO-1234</b> ولا <b dir="ltr">VIP-2026</b></span>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center">
+      <h2>📲 حمّل التطبيق في تلفونك</h2>
+      <p class="mut" style="line-height:1.9">ثبت «موظفي AI» في الشاشة الرئيسية تاع تلفونك، يولي يفتح كيما أي تطبيق عادي — بلا متصفح وبلا شريط عنوان.</p>
+      <button class="btn btn-red btn-block install-trigger" type="button" style="margin:12px 0">ثبت التطبيق الآن</button>
+      <div style="text-align:start;line-height:2.1;font-size:14px">
+        1. اضغط على زر ثبت<br>
+        2. اضغط على «ثبت» في النافذة<br>
+        3. افتح التطبيق من الشاشة الرئيسية
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ الرئيسية ============ -->
+  <section class="view" id="view-home">
+    <h1>لوحة ستوديو اليوتيوب</h1>
+    <div class="card" style="display:flex;align-items:center;gap:12px">
+      <span class="live-dot"></span>
+      <div>
+        <b style="font-size:17px">الموظف راهو يخدم درك</b>
+        <div class="mut small" id="liveActivity">راهو يحلل في آخر فيديو ويجهز الردود…</div>
+      </div>
+      <span class="badge b-green" style="margin-inline-start:auto">LIVE</span>
+    </div>
+    <div class="grid stats" id="statsGrid"></div>
+    <div class="card">
+      <h2>واش راهو يدير درك؟</h2>
+      <div id="liveFeed"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-red" type="button" data-goto="maker" style="flex:1;min-width:150px">🎬 خلي يصنع فيديو</button>
+      <button class="btn" type="button" data-goto="doctor" style="flex:1;min-width:150px">🩺 شوف تشخيص القناة</button>
+    </div>
+  </section>
+
+  <!-- ============ الدكتور ============ -->
+  <section class="view" id="view-doctor">
+    <h1>الدكتور — تحليل الستوديو</h1>
+    <div class="card">
+      <div style="display:flex;align-items:baseline;gap:10px">
+        <span style="font-size:40px;font-weight:900">68</span><span class="mut">/ 100</span>
+        <b style="margin-inline-start:auto">صحة القناة</b>
+      </div>
+      <div class="progress" style="margin:10px 0"><i style="width:68%"></i></div>
+      <p style="line-height:1.9">القناة <b>مريضة شوية، بصح تتعالج</b>. كاين 3 مشاكل واضحين، والحل تاعهم ساهل — الموظف يقدر يطبقهم وحدة بوحدة.</p>
+    </div>
+    <div id="diagList"></div>
+    <div class="card">
+      <h2>آخر 7 فيديوهات — المشاهدات</h2>
+      <div class="bars" id="chartBars"></div>
+      <p class="small mut" style="margin-top:10px">الأخضر: فيديو ناجح &nbsp;•&nbsp; الأحمر: فيديو ضعيف</p>
+    </div>
+    <div class="card" style="border-color:#14532d">
+      <h2>📌 الخلاصة تاع الدكتور</h2>
+      <p style="line-height:2">فيديوهات <b>القهوة</b> جابت <b style="color:var(--green)">2.4x</b> مشاهدات أكثر من باقي المواضيع. النصيحة: ركز على القهوة والمواضيع القريبة ليها، وبدل الـ Thumbnail تاع الفيديوهات الضعيفة، وانشر على 20:00.</p>
+    </div>
+  </section>
+
+  <!-- ============ الصانع ============ -->
+  <section class="view" id="view-maker">
+    <h1>الصانع — توليد فيديو</h1>
+    <div class="card">
+      <h2>ابعث فكرة</h2>
+      <p class="small mut" style="line-height:1.9">رفع الصور غير متوفر درك — نخدمو بالفكرة المكتوبة برك. اكتب الفكرة وخلي الموظف يصنعلك الفيديو كامل: سكريبت، عنوان، وصف، وفكرة Thumbnail.</p>
+      <label class="lbl" for="ideaInput">فكرة الفيديو</label>
+      <textarea class="inp" id="ideaInput" placeholder="مثال: سر القهوة الجزائرية الأصلية…"></textarea>
+      <div style="margin-top:10px">
+        <span class="chip" data-idea="قهوة جزائرية">☕ قهوة جزائرية</span>
+        <span class="chip" data-idea="نهاري في السوق">🛒 نهاري في السوق</span>
+        <span class="chip" data-idea="أرخص أكل في الحي">🍽️ أرخص أكل</span>
+        <span class="chip" data-idea="أسئلة المتابعين">💬 أسئلة المتابعين</span>
+        <span class="chip" data-idea="تحدي 24 ساعة">⏱️ تحدي 24 ساعة</span>
+      </div>
+      <div class="err" id="makerErr"></div>
+      <button class="btn btn-red btn-block" id="btnGenerate" type="button" style="margin-top:12px">🎬 خلي الموظف يصنع الفيديو</button>
+      <div class="steps-gen" id="genSteps" style="margin-top:14px">
+        <div class="gstep" data-step="0"><span class="dot">1</span> يكتب في السكريبت…</div>
+        <div class="gstep" data-step="1"><span class="dot">2</span> يخير في العنوان…</div>
+        <div class="gstep" data-step="2"><span class="dot">3</span> يكتب في الوصف…</div>
+        <div class="gstep" data-step="3"><span class="dot">4</span> يصمم في فكرة الـ Thumbnail…</div>
+      </div>
+    </div>
+    <div id="genResult"></div>
+    <h2 style="font-size:19px;font-weight:800;margin:18px 0 12px">🎞️ فيديوهاتي</h2>
+    <div id="myVideos"></div>
+  </section>
+
+  <!-- ============ التعليقات ============ -->
+  <section class="view" id="view-comments">
+    <h1>التعليقات</h1>
+    <div class="card">
+      <div class="sw-row">
+        <div><b>الرد التلقائي</b><div class="small mut">الموظف يرد على التعليقات وحدو</div></div>
+        <label class="sw"><input type="checkbox" id="tglAutoReply"><span class="tr"></span></label>
+      </div>
+      <div class="sw-row">
+        <div><b>النشر التلقائي للردود</b><div class="small mut">كي تطفيه، كل رد يستنى الموافقة تاعك قبل ما يتنشر</div></div>
+        <label class="sw"><input type="checkbox" id="tglAutoPublish"><span class="tr"></span></label>
+      </div>
+      <p class="small" style="margin-top:8px">الحالة درك: <b id="replyModeText"></b></p>
+    </div>
+    <div id="commentsList"></div>
+  </section>
+
+  <!-- ============ الاشتراك ============ -->
+  <section class="view" id="view-plans">
+    <h1>الاشتراك الشهري</h1>
+    <div class="card" id="mySubCard"></div>
+    <div class="grid" id="plansGrid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))"></div>
+    <div class="card">
+      <h2>عندك كود؟ فعلو هنا</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="inp" id="redeemInput" dir="ltr" style="flex:1;min-width:170px;text-transform:uppercase" placeholder="DZ-XXXX-XXXX">
+        <button class="btn btn-red" id="btnRedeem" type="button">فعل الكود</button>
+      </div>
+      <div class="err" id="redeemErr"></div>
+      <div class="okbox" id="redeemOk"></div>
+      <p class="small mut" style="margin-top:10px;line-height:1.9">ما عندكش كود؟ اضغط «اطلب كود من الأدمن» في أي عرض، ولا راسل الأدمن مباشرة ويوصلك الكود بعد الدفع.</p>
+    </div>
+  </section>
+
+  <!-- ============ الإعدادات ============ -->
+  <section class="view" id="view-settings">
+    <h1>الإعدادات — التحكم الكامل</h1>
+    <div class="card">
+      <div class="sw-row" style="border-bottom:0">
+        <div><b style="font-size:17px">خلي AI يتحكم كامل في قناتك</b><div class="small mut">كي تشعلو، تتفعل كل الصلاحيات تحت</div></div>
+        <label class="sw red"><input type="checkbox" id="tglFull"><span class="tr"></span></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>الصلاحيات</h2>
+      <div id="permsList"></div>
+      <div class="warnbox" style="margin-top:14px">⚠️ <b>ملاحظة أمان:</b> تقدر تنحي الصلاحية في أي وقت. أنت هو المدير، والموظف يخدم بالصلاحيات اللي تعطيهالو برك.</div>
+      <button class="btn btn-red btn-block" id="btnStopAll" type="button" style="margin-top:14px">🛑 حبس كلش درك</button>
+    </div>
+    <div class="card">
+      <h2>📲 تثبيت التطبيق</h2>
+      <p style="line-height:1.9">حالة التثبيت: <b id="installStatus">غير مثبت</b></p>
+      <p class="small mut" style="line-height:1.9">ثبت التطبيق في الشاشة الرئيسية باش يفتحلك كيما أي تطبيق عادي، بلا متصفح.</p>
+      <button class="btn btn-red install-trigger" type="button" style="margin-top:10px">ثبت التطبيق الآن</button>
+    </div>
+    <div class="card">
+      <h2>الحساب</h2>
+      <p class="small mut" style="line-height:1.9" id="accountInfo"></p>
+      <button class="btn btn-block" id="btnLogout" type="button" style="margin-top:10px">تسجيل الخروج</button>
+    </div>
+  </section>
+
+  <!-- ============ الأدمن ============ -->
+  <section class="view" id="view-admin">
+    <div style="text-align:center;padding:8px 0 4px">
+      <svg viewBox="0 0 256 256" style="width:70px;height:70px" aria-hidden="true"><rect x="28" y="118" width="200" height="112" rx="24" fill="#FF0000"/><path d="M108 148 L168 174 L108 200 Z" fill="#FFFFFF"/><rect x="103" y="74" width="50" height="34" rx="8" fill="#2A2A2A" stroke="#3A3A3A" stroke-width="2"/><path d="M128 76 L121 84 L128 100 L135 84 Z" fill="#FF0000"/><path d="M128 100 L123 108 L128 116 L133 108 Z" fill="#FF0000"/><rect x="88" y="22" width="80" height="56" rx="16" fill="#1A1A1A" stroke="#3A3A3A" stroke-width="2"/><line x1="128" y1="22" x2="128" y2="10" stroke="#AAAAAA" stroke-width="4" stroke-linecap="round"/><circle cx="128" cy="8" r="5" fill="#FF0000"/><circle cx="110" cy="48" r="7" fill="#22C55E"/><circle cx="146" cy="48" r="7" fill="#22C55E"/><rect x="114" y="64" width="28" height="5" rx="2.5" fill="#AAAAAA"/><rect x="80" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><rect x="168" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><path d="M103 82 Q84 92 82 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M153 82 Q172 92 174 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <h1 style="text-align:center">لوحة الأدمن</h1>
+    <div class="grid stats" id="adminStats"></div>
+    <div class="card">
+      <h2>🎟️ توليد الأكواد</h2>
+      <label class="lbl" for="genType">نوع الاشتراك</label>
+      <select class="inp" id="genType">
+        <option value="monthly">شهري</option>
+        <option value="quarterly">3 أشهر</option>
+        <option value="yearly">سنوي</option>
+      </select>
+      <label class="lbl" for="genDays">مدة صلاحية الكود (باليوم)</label>
+      <input class="inp" id="genDays" type="number" min="1" value="30">
+      <label class="lbl" for="genCustomer">اسم الزبون</label>
+      <input class="inp" id="genCustomer" placeholder="مثال: أمين من وهران">
+      <button class="btn btn-red btn-block" id="btnGenCode" type="button" style="margin-top:14px">ولد كود جديد</button>
+      <div class="okbox" id="genResult"></div>
+    </div>
+    <div class="card">
+      <h2>🗂️ قائمة الأكواد</h2>
+      <div id="codesList"></div>
+    </div>
+    <div class="card">
+      <h2>👥 قائمة الزبائن</h2>
+      <div id="customersList"></div>
+    </div>
+    <div class="card">
+      <h2>💰 إعدادات الأسعار</h2>
+      <label class="lbl" for="priceMonthly">سعر الشهري (دج)</label>
+      <input class="inp" id="priceMonthly" type="number" min="0">
+      <label class="lbl" for="priceQuarterly">سعر 3 أشهر (دج)</label>
+      <input class="inp" id="priceQuarterly" type="number" min="0">
+      <label class="lbl" for="priceYearly">سعر السنوي (دج)</label>
+      <input class="inp" id="priceYearly" type="number" min="0">
+      <button class="btn btn-green btn-block" id="btnSavePrices" type="button" style="margin-top:14px">احفظ الأسعار</button>
+    </div>
+    <button class="btn btn-block" id="btnExitAdmin" type="button">الرجوع لوضع الزبون</button>
+  </section>
+
+</main>
+
+<!-- نافذة التثبيت -->
+<div class="overlay" id="installModal">
+  <div class="modal">
+    <svg viewBox="0 0 256 256" aria-hidden="true"><rect x="28" y="118" width="200" height="112" rx="24" fill="#FF0000"/><path d="M108 148 L168 174 L108 200 Z" fill="#FFFFFF"/><rect x="103" y="74" width="50" height="34" rx="8" fill="#2A2A2A" stroke="#3A3A3A" stroke-width="2"/><path d="M128 76 L121 84 L128 100 L135 84 Z" fill="#FF0000"/><path d="M128 100 L123 108 L128 116 L133 108 Z" fill="#FF0000"/><rect x="88" y="22" width="80" height="56" rx="16" fill="#1A1A1A" stroke="#3A3A3A" stroke-width="2"/><line x1="128" y1="22" x2="128" y2="10" stroke="#AAAAAA" stroke-width="4" stroke-linecap="round"/><circle cx="128" cy="8" r="5" fill="#FF0000"/><circle cx="110" cy="48" r="7" fill="#22C55E"/><circle cx="146" cy="48" r="7" fill="#22C55E"/><rect x="114" y="64" width="28" height="5" rx="2.5" fill="#AAAAAA"/><rect x="80" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><rect x="168" y="40" width="8" height="20" rx="4" fill="#3A3A3A"/><path d="M103 82 Q84 92 82 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M153 82 Q172 92 174 108" stroke="#AAAAAA" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+    <h2 style="font-size:20px;font-weight:900;margin:10px 0 6px">ثبت موظفي AI في تلفونك؟</h2>
+    <p class="mut" style="line-height:1.9">يولي عندك في الشاشة الرئيسية كيما أي تطبيق عادي، يفتح بلا متصفح وبلا شريط عنوان.</p>
+    <div id="installModalBody" style="margin-top:14px">
+      <button class="btn btn-red btn-block" id="btnInstallNow" type="button">ثبت الآن</button>
+      <button class="btn btn-block" id="btnInstallLater" type="button" style="margin-top:8px">مبعد</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تعليمات iPhone -->
+<div class="overlay" id="iosModal">
+  <div class="modal">
+    <h2 style="font-size:20px;font-weight:900;margin-bottom:8px">📲 التثبيت في iPhone</h2>
+    <div style="text-align:start;line-height:2.1;font-size:15px">
+      1. اضغط على زر <b>المشاركة</b> ⤴ في متصفح Safari من التحت.<br>
+      2. اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>
+      3. اضغط <b>«إضافة»</b> — ويولي التطبيق عندك في الشاشة الرئيسية.
+    </div>
+    <button class="btn btn-red btn-block" id="btnIosClose" type="button" style="margin-top:14px">فهمت</button>
+  </div>
+</div>
+
+<!-- نافذة تعليمات كروم اليدوية -->
+<div class="overlay" id="chromeModal">
+  <div class="modal">
+    <h2 style="font-size:20px;font-weight:900;margin-bottom:8px">📲 التثبيت من كروم</h2>
+    <div style="text-align:start;line-height:2.1;font-size:15px">
+      1. اضغط على قائمة النقاط الثلاث <b>⋮</b> في أعلى المتصفح.<br>
+      2. اختر <b>«تثبيت التطبيق»</b> ولا <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>
+      3. اضغط <b>«تثبيت»</b> — وتظهر أيقونة التطبيق في شاشتك الرئيسية.
+    </div>
+    <button class="btn btn-red btn-block" id="btnChromeClose" type="button" style="margin-top:14px">فهمت</button>
+  </div>
+</div>
+
+<!-- الشريط التلقائي من التحت -->
+<div class="sheet" id="installSheet">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="flex:1"><b>تحب تثبت التطبيق؟</b><div class="small mut">يولي عندك في الشاشة الرئيسية، يفتح أسرع وبلا متصفح.</div></div>
+    <button class="btn btn-red btn-sm" id="btnSheetInstall" type="button">ثبت</button>
+    <button class="btn btn-sm" id="btnSheetClose" type="button" aria-label="إغلاق">✕</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= أدوات ================= */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var MONTHS = ["جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function fmtDate(iso){ if(!iso) return "—"; var d = new Date(iso); if(isNaN(d)) return "—"; return ("0"+d.getDate()).slice(-2) + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+function daysLeft(iso){ if(!iso) return 0; return Math.ceil((new Date(iso) - Date.now()) / 86400000); }
+function clockNow(){ var d = new Date(); return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
+var toastTimer = null;
+function toast(msg, bad){ var t = $("toast"); t.textContent = msg; t.className = bad ? "bad on" : "on"; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.className = ""; }, 3400); }
+function addFeed(ic, text){ S.feed.unshift({ ic: ic, text: text, time: clockNow() }); if (S.feed.length > 12) S.feed.length = 12; save(); }
+
+/* ================= الحالة والبيانات ================= */
+var PLAN_INFO = { monthly: { name: "شهري", days: 30 }, quarterly: { name: "3 أشهر", days: 90 }, yearly: { name: "سنوي", days: 365 } };
+var LS_KEY = "aiemp_v1";
+function daysAgoISO(n){ var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); }
+function daysFromNowISO(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString(); }
+function seedState(){
+  return {
+    v: 1,
+    auth: null,
+    adminMode: false,
+    trial: { used: false },
+    prices: { monthly: 2500, quarterly: 6000, yearly: 20000 },
+    codes: [
+      { code: "DZ-K7M2-9QX4", type: "monthly", customer: "محمد بن عمر", price: 2500, createdAt: daysAgoISO(12), expiresAt: daysFromNowISO(18), status: "used", usedAt: daysAgoISO(12), subEndsAt: daysFromNowISO(18) },
+      { code: "DZ-R3BN-7TKA", type: "quarterly", customer: "فاطمة الزهراء", price: 6000, createdAt: daysAgoISO(36), expiresAt: daysFromNowISO(54), status: "used", usedAt: daysAgoISO(36), subEndsAt: daysFromNowISO(54) },
+      { code: "DZ-W9XD-4PLM", type: "yearly", customer: "عبد النور", price: 20000, createdAt: daysAgoISO(64), expiresAt: daysFromNowISO(301), status: "used", usedAt: daysAgoISO(64), subEndsAt: daysFromNowISO(301) },
+      { code: "DZ-H5QA-8ZRT", type: "monthly", customer: "ياسين مرابط", price: 2500, createdAt: daysAgoISO(0), expiresAt: daysFromNowISO(30), status: "used", usedAt: daysAgoISO(0), subEndsAt: daysFromNowISO(30) },
+      { code: "DZ-P4T8-2WMD", type: "monthly", customer: "", price: 2500, createdAt: daysAgoISO(0), expiresAt: daysFromNowISO(30), status: "unused", usedAt: null, subEndsAt: null },
+      { code: "DZ-M6VC-1XNB", type: "quarterly", customer: "", price: 6000, createdAt: daysAgoISO(40), expiresAt: daysAgoISO(10), status: "unused", usedAt: null, subEndsAt: null }
+    ],
+    sales: [
+      { date: daysAgoISO(12), amount: 2500 },
+      { date: daysAgoISO(36), amount: 6000 },
+      { date: daysAgoISO(64), amount: 20000 },
+      { date: daysAgoISO(0), amount: 2500 }
+    ],
+    videos: [
+      { id: "v1", idea: "قهوة جزائرية", title: "سر القهوة الجزائرية الأصلية — كيما تاع القدم", desc: "في هاذا الفيديو نوريك سر القهوة الجزائرية الأصلية: اختيار البن، الطحن، والطياب على النار الهادية. جربها وقولي في التعليقات كيفاش جاتك.", script: "المقدمة (0:00): سلام! اليوم نكشفلك سر القهوة الجزائرية الأصلية.\nالجزء الأول: اختيار البن والطحن المناسب.\nالجزء الثاني: الطياب خطوة بخطوة على نار هادية.\nالخاتمة: جربها في دارك وشاركنا النتيجة في التعليقات.", thumbIdea: "وجه متفاجئ + فنجان قهوة كبير + نص: «السر انكشف!» بأحمر وأصفر", status: "published", createdAt: daysAgoISO(1) },
+      { id: "v2", idea: "نهاري في السوق", title: "نهار كامل في السوق الشعبي — الأسعار صدmatني!", desc: "جولة كاملة في السوق: الخضرة، الفواكه، والأسعار الحقيقية اليوم. شوف بعينيك واش تقدر تشري بـ 2000 دج.", script: "المقدمة (0:00): اليوم نعيشو نهار كامل في السوق بـ 2000 دج برك.\nالجزء الأول: جولة في الخضرة والفواكه ومقارنة الأسعار.\nالجزء الثاني: التفاوض مع الباعة ونصائح الشراء.\nالخاتمة: الحساب النهائي — واش شرينا وواش بقى.", thumbIdea: "سلة معمرة + أوراق نقدية + نص كبير: «2000 دج برك؟!»", status: "ready", createdAt: daysAgoISO(0) }
+    ],
+    comments: [
+      { id: "c1", user: "أمين من العاصمة", text: "أحسن قناة! الفيديو تاع القهوة عجبني بزاف، كمل هكذا 👏", reply: "شكرًا أمين خويا! راك من الأوائل اللي شجعونا. الفيديو الجاي على القهوة بالهيل — خليك قريب.", published: false, replyShown: true, dismissed: false },
+      { id: "c2", user: "سارة", text: "بشحال تتباع القهوة اللي هدرت عليها؟ ووين نلقاها؟", reply: "سارة، القهوة هاديك تلقايها عند العطارين في السوق القديم، والثمن يدور بين 800 و1200 دج للكيلو. شكرًا على سؤالك!", published: false, replyShown: true, dismissed: false },
+      { id: "c3", user: "يوسف_ديزاد", text: "الصوت شوية واطي في الفيديو الأخير، ما سمعتش مليح", reply: "عندك الحق يوسف، لاحظنا المشكل وصلحناه في الفيديوهات الجاية. شكرًا على التنبيه، راك تعاوننا نتحسنو.", published: false, replyShown: true, dismissed: false },
+      { id: "c4", user: "خديجة", text: "ديرلنا فيديو على أرخص أكل في العاصمة، ربي يحفظك", reply: "فكرة مليحة بزاف خديجة! زدناها في قائمة الفيديوهات الجاية، تتصور هاذا الأسبوع إن شاء الله.", published: false, replyShown: true, dismissed: false }
+    ],
+    repliesPublished: 128,
+    feed: [
+      { ic: "🎬", text: "صنع فيديو جديد: «سر القهوة الجزائرية الأصلية»", time: "قبل 12 دقيقة" },
+      { ic: "🚀", text: "نشر فيديو «نهاري في السوق» على القناة", time: "قبل ساعة" },
+      { ic: "💬", text: "رد على 15 تعليق", time: "قبل ساعتين" },
+      { ic: "🩺", text: "حلل القناة ولقى 3 مشاكل — شوف التشخيص", time: "البارح" }
+    ],
+    settings: {
+      fullControl: true,
+      perms: { publish: true, reply: true, analyze: true, create: true, studio: false },
+      autoReply: true,
+      autoPublish: false
+    },
+    doctorFixes: { thumb: false, intro: false, time: false },
+    sheetSeen: false,
+    codeRequests: 0
+  };
+}
+var S;
+function load(){ try { var raw = localStorage.getItem(LS_KEY); S = raw ? JSON.parse(raw) : seedState(); if (!S || S.v !== 1) S = seedState(); } catch(e){ S = seedState(); } }
+function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ================= التنقل ================= */
+var VIEWS = ["login","home","doctor","maker","comments","plans","settings","admin"];
+function goView(name){
+  VIEWS.forEach(function(v){ $("view-" + v).classList.toggle("on", v === name); });
+  document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("on", t.getAttribute("data-view") === name); });
+  window.scrollTo({ top: 0 });
+  if (name === "home") renderHome();
+  if (name === "doctor") renderDoctor();
+  if (name === "maker") renderVideos();
+  if (name === "comments") renderComments();
+  if (name === "plans") renderPlans();
+  if (name === "settings") renderSettings();
+  if (name === "admin") renderAdmin();
+}
+document.querySelectorAll(".tab").forEach(function(t){ t.addEventListener("click", function(){ goView(t.getAttribute("data-view")); }); });
+document.querySelectorAll("[data-goto]").forEach(function(b){ b.addEventListener("click", function(){ goView(b.getAttribute("data-goto")); }); });
+
+/* ================= الدخول والتفعيل ================= */
+function showLoginMsg(kind, msg){ var e = $("loginErr"), o = $("loginOk"); e.style.display = kind === "err" ? "block" : "none"; o.style.display = kind === "ok" ? "block" : "none"; if (kind === "err") e.textContent = msg; else o.textContent = msg; }
+function activateWithCode(raw){
+  var code = String(raw || "").trim().toUpperCase();
+  if (!code) return { ok: false, msg: "دخل الكود أولًا." };
+  if (code === "ADMIN-9999"){
+    S.auth = { mode: "admin", planName: "الأدمن", expiresAt: null, code: code };
+    S.adminMode = true; save();
+    return { ok: true, admin: true, msg: "مرحبًا بيك في لوحة الأدمن 👑" };
+  }
+  if (code === "DEMO-1234" || code === "VIP-2026"){
+    var plan = code === "DEMO-1234" ? "شهري (تجريبي)" : "سنوي (تجريبي)";
+    S.auth = { mode: "code", planName: plan, expiresAt: "2027-01-04T23:59:59", code: code };
+    save();
+    return { ok: true, msg: "مبروك! اشتراكك مفعل حتى 04 جانفي 2027 ✅" };
+  }
+  var found = null;
+  S.codes.forEach(function(c){ if (c.code === code) found = c; });
+  if (!found) return { ok: false, msg: "الكود غلط — تأكد من الكود وعاود المحاولة." };
+  if (found.status === "used") return { ok: false, msg: "هاذا الكود تستعمل من قبل. كل كود يخدم مرة وحدة برك." };
+  if (found.status === "disabled") return { ok: false, msg: "هاذا الكود معطل. راسل الأدمن باش يبدلهولك." };
+  if (new Date(found.expiresAt) < new Date()) return { ok: false, msg: "هاذا الكود انتهت صلاحيتو. راسل الأدمن باش يعطيك كود جديد." };
+  found.status = "used"; found.usedAt = new Date().toISOString();
+  found.subEndsAt = daysFromNowISO(PLAN_INFO[found.type].days);
+  S.sales.push({ date: new Date().toISOString(), amount: found.price });
+  S.auth = { mode: "code", planName: PLAN_INFO[found.type].name, expiresAt: found.subEndsAt, code: code };
+  save();
+  return { ok: true, msg: "مبروك! اشتراكك «" + PLAN_INFO[found.type].name + "» مفعل حتى " + fmtDate(found.subEndsAt) + " ✅" };
+}
+function enterApp(){
+  $("tabsBar").classList.remove("hidden");
+  $("tabAdmin").classList.toggle("hidden", !S.adminMode);
+  goView(S.adminMode && S.auth && S.auth.mode === "admin" ? "admin" : "home");
+}
+$("btnActivate").addEventListener("click", function(){
+  var r = activateWithCode($("codeInput").value);
+  if (!r.ok){ showLoginMsg("err", r.msg); return; }
+  showLoginMsg("ok", r.msg);
+  setTimeout(enterApp, 650);
+});
+$("codeInput").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnActivate").click(); });
+$("btnTrial").addEventListener("click", function(){
+  if (S.trial.used){ showLoginMsg("err", "راك جربت الفترة المجانية من قبل. باش تكمل، دخل كود التفعيل تاعك."); return; }
+  S.trial.used = true;
+  S.auth = { mode: "trial", planName: "تجربة مجانية", expiresAt: daysFromNowISO(3), code: "TRIAL" };
+  save();
+  showLoginMsg("ok", "بدات تجربتك المجانية: 3 أيام كاملة بكل الميزات 🎁");
+  setTimeout(enterApp, 650);
+});
+$("howCode").addEventListener("click", function(e){ e.preventDefault(); $("howCodeBox").classList.toggle("hidden"); });
+function refreshTrialBtn(){ if (S.trial.used && !(S.auth && S.auth.mode === "trial")){ $("btnTrial").textContent = "التجربة المجانية تستعملت"; } }
+
+/* ================= الرئيسية ================= */
+function renderHome(){
+  var readyCount = S.videos.filter(function(v){ return v.status === "ready"; }).length;
+  var stats = [
+    { ic: "👁️", n: "12,480", t: "مشاهدات اليوم" },
+    { ic: "👥", n: "+86", t: "مشتركين جدد" },
+    { ic: "⏱️", n: "940 ساعة", t: "وقت المشاهدة" },
+    { ic: "💬", n: String(S.repliesPublished), t: "تعليقات تم الرد عليها" },
+    { ic: "🎬", n: readyCount ? String(readyCount) + " جاهز" : "حتى واحد", t: "فيديو قيد الصنع" }
+  ];
+  $("statsGrid").innerHTML = stats.map(function(s){ return '<div class="stat"><span class="ic">' + s.ic + '</span><b>' + s.n + '</b><span>' + s.t + '</span></div>'; }).join("");
+  $("liveFeed").innerHTML = S.feed.map(function(f){ return '<div class="feed-item"><span>' + f.ic + '</span><div style="flex:1">' + esc(f.text) + '</div><span class="t">' + esc(f.time) + '</span></div>'; }).join("");
+}
+
+/* ================= الدكتور ================= */
+var DIAGS = [
+  { key: "thumb", ic: "🖼️", title: "الـ Thumbnail ضعيف", metric: "نسبة الضغط CTR غير 2% — الناس تشوف وما تضغطش.", fix: "بدل الـ Thumbnail: وجه قريب، نص كبير من 3 كلمات، وألوان قوية.", btn: "بدل الـ Thumbnail" },
+  { key: "intro", ic: "⏩", title: "الناس تخرج في الدقيقة 1:20", metric: "المقدمة طويلة — 40% من المشاهدين يخرجو قبل ما يبدا المحتوى.", fix: "قص البداية: ادخل في الموضوع من أول 10 ثواني.", btn: "قص البداية" },
+  { key: "time", ic: "🕗", title: "تنشر في وقت غلط", metric: "تنشر على 14:00 ومتابعينك يتصلو في الليل.", fix: "انشر على 20:00 — وقت الذروة تاع الجمهور الجزائري.", btn: "برمج النشر على 20:00" }
+];
+var CHART = [
+  { t: "قهوة الصباح", v: 12400 }, { t: "جولة في السوق", v: 3100 }, { t: "أرخص فطور", v: 8200 },
+  { t: "تحدي النوم", v: 2800 }, { t: "قهوة بالهيل", v: 11800 }, { t: "أسئلة المتابعين", v: 2600 }, { t: "نهاري في القصبة", v: 9100 }
+];
+function renderDoctor(){
+  $("diagList").innerHTML = DIAGS.map(function(d){
+    var done = S.doctorFixes[d.key];
+    return '<div class="card"><h2>' + d.ic + " " + d.title + '</h2><p style="line-height:2">' + d.metric + '</p><p style="line-height:2"><b style="color:var(--green)">الحل:</b> ' + d.fix + '</p>' +
+      (done ? '<span class="badge b-green">تطبق الحل ✅</span>' : '<button class="btn btn-green btn-sm" type="button" data-fix="' + d.key + '" style="margin-top:8px">' + d.btn + '</button>') + '</div>';
+  }).join("");
+  document.querySelectorAll("[data-fix]").forEach(function(b){ b.addEventListener("click", function(){
+    S.doctorFixes[b.getAttribute("data-fix")] = true; save();
+    addFeed("🩺", "الدكتور طبق حل: " + DIAGS.filter(function(d){ return d.key === b.getAttribute("data-fix"); })[0].title);
+    toast("تطبق الحل بنجاح ✅ القناة رايحة تتحسن");
+    renderDoctor();
+  }); });
+  var max = Math.max.apply(null, CHART.map(function(c){ return c.v; }));
+  $("chartBars").innerHTML = CHART.map(function(c){
+    var h = Math.round(c.v / max * 100);
+    var col = c.v >= 8000 ? "var(--green)" : "var(--red)";
+    return '<div class="bar-col"><div class="bar" style="height:' + h + '%;background:' + col + '"><i>' + (c.v / 1000).toFixed(1) + 'k</i></div><span>' + c.t + '</span></div>';
+  }).join("");
+}
+
+/* ================= الصانع ================= */
+function genContent(idea){
+  var sum = 0; for (var i = 0; i < idea.length; i++) sum += idea.charCodeAt(i);
+  var titles = [
+    "نهار كامل مع " + idea + " — شوف واش صرا!",
+    "الحقيقة الكاملة على " + idea + " في الجزائر",
+    idea + ": أخطاء يديرها كل واحد (والحل)",
+    "تحدي " + idea + " بـ 1000 دج برك!"
+  ];
+  var title = titles[sum % titles.length];
+  return {
+    title: title,
+    desc: "في هاذا الفيديو نهدرلك على " + idea + " بالتفصيل، بالتجربة الحقيقية وبلا تزويق. إذا عجبك الفيديو ما تنساش الاشتراك وخلي تعليقك من التحت.\n#" + idea.replace(/\s+/g, "_") + " #الجزائر #يوتيوب",
+    script: "المقدمة (0:00): سلام! اليوم موضوعنا هو " + idea + " — خليك معايا للآخر، كاين مفاجأة.\nالجزء الأول: نبداو بالأساسيات ونشرحو كلش خطوة بخطوة.\nالجزء الثاني: التجربة الحقيقية — واش صرا معانا بالضبط.\nالجزء الثالث: أخطاء لازم تتفاداها ونصائح من التجربة.\nالخاتمة: الخلاصة + سؤال للمتابعين باش يشاركو في التعليقات.",
+    thumbIdea: "وجه متفاجئ + نص كبير: «" + idea + "؟!» + ألوان حمراء وصفراء قوية + سهم أحمر يشير للمنتج"
+  };
+}
+var generating = false;
+$("btnGenerate").addEventListener("click", function(){
+  if (generating) return;
+  var idea = $("ideaInput").value.trim();
+  var err = $("makerErr");
+  if (!idea){ err.textContent = "اكتب فكرة الفيديو أولًا، ولا اختر وحدة من الأفكار الجاهزة."; err.style.display = "block"; return; }
+  err.style.display = "none";
+  generating = true; $("btnGenerate").disabled = true; $("btnGenerate").textContent = "الموظف راهو يصنع…";
+  var box = $("genSteps"); box.classList.add("on");
+  var steps = box.querySelectorAll(".gstep");
+  steps.forEach(function(s){ s.className = "gstep"; s.querySelector(".dot").textContent = String(Number(s.getAttribute("data-step")) + 1); });
+  var i = 0;
+  function next(){
+    if (i > 0){ steps[i - 1].className = "gstep done"; steps[i - 1].querySelector(".dot").textContent = "✓"; }
+    if (i >= steps.length){
+      var c = genContent(idea);
+      var v = { id: "v" + Date.now(), idea: idea, title: c.title, desc: c.desc, script: c.script, thumbIdea: c.thumbIdea, status: "ready", createdAt: new Date().toISOString() };
+      S.videos.unshift(v); save();
+      window._lastGenId = v.id;
+      addFeed("🎬", "صنع فيديو جديد: «" + v.title + "»");
+      renderGenResult(v); renderVideos();
+      generating = false; $("btnGenerate").disabled = false; $("btnGenerate").textContent = "🎬 خلي الموظف يصنع الفيديو";
+      toast("توجد الفيديو! راهو جاهز للنشر 🎬");
+      return;
+    }
+    steps[i].className = "gstep doing"; i++;
+    setTimeout(next, 700);
+  }
+  next();
+});
+document.querySelectorAll(".chip").forEach(function(ch){ ch.addEventListener("click", function(){ $("ideaInput").value = ch.getAttribute("data-idea"); $("ideaInput").focus(); }); });
+function statusBadge(st){ return st === "published" ? '<span class="badge b-green">منشور</span>' : st === "ready" ? '<span class="badge b-yellow">جاهز للنشر</span>' : '<span class="badge b-gray">مسودة</span>'; }
+function videoCard(v, inResult){
+  return '<div class="card" id="card-' + v.id + '"><div class="thumb-ph"><div class="play">▶</div><b style="font-size:15px;line-height:1.7">' + esc(v.title) + '</b></div>' +
+    '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + statusBadge(v.status) + '<span class="small mut">' + fmtDate(v.createdAt) + '</span></div>' +
+    '<p style="line-height:2;margin-top:8px"><b>الوصف:</b> ' + esc(v.desc) + '</p>' +
+    '<p style="line-height:2"><b>السكريبت:</b></p><p class="small" style="line-height:2;white-space:pre-line">' + esc(v.script) + '</p>' +
+    '<p style="line-height:2"><b>فكرة الـ Thumbnail:</b> ' + esc(v.thumbIdea) + '</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+    (v.status !== "published" ? '<button class="btn btn-green btn-sm" type="button" data-act="publish" data-id="' + v.id + '">🚀 انشر ديركت</button>' : '<button class="btn btn-sm" type="button" data-act="draft" data-id="' + v.id + '">↩ رجعها مسودة</button>') +
+    '<button class="btn btn-sm" type="button" data-act="edit" data-id="' + v.id + '">✏️ عدل قبل النشر</button>' +
+    '<button class="btn btn-sm" type="button" data-act="del" data-id="' + v.id + '">🗑️ احذف</button></div>' +
+    '<div class="edit-zone"></div></div>';
+}
+function renderGenResult(v){ $("genResult").innerHTML = '<h2 style="font-size:19px;font-weight:800;margin:18px 0 12px">✅ الفيديو الجديد توجد</h2>' + videoCard(v, true); bindVideoButtons($("genResult")); }
+function renderVideos(){
+  var box = $("myVideos");
+  if (!S.videos.length){ box.innerHTML = '<div class="card mut" style="line-height:2">ما عندك حتى فيديو درك. اكتب فكرة من الفوق وخلي الموظف يصنعلك أول فيديو.</div>'; return; }
+  box.innerHTML = S.videos.map(function(v){ return videoCard(v, false); }).join("");
+  bindVideoButtons(box);
+}
+function findVideo(id){ var f = null; S.videos.forEach(function(v){ if (v.id === id) f = v; }); return f; }
+function bindVideoButtons(scope){
+  scope.querySelectorAll("[data-act]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var v = findVideo(b.getAttribute("data-id")); if (!v) return;
+      var act = b.getAttribute("data-act");
+      if (act === "publish"){ v.status = "published"; save(); addFeed("🚀", "نشر فيديو «" + v.title + "» على القناة"); toast("تنشر الفيديو على القناة 🚀"); refreshVideoUI(v); }
+      if (act === "draft"){ v.status = "draft"; save(); toast("رجعت الفيديو مسودة"); refreshVideoUI(v); }
+      if (act === "del"){
+        if (b.getAttribute("data-arm") === "1"){ S.videos = S.videos.filter(function(x){ return x.id !== v.id; }); save(); renderVideos(); if ($("genResult").querySelector("#card-" + v.id)) $("genResult").innerHTML = ""; toast("تحذف الفيديو"); }
+        else { b.setAttribute("data-arm", "1"); b.textContent = "متأكد؟ احذف نهائيًا"; setTimeout(function(){ if (document.body.contains(b)){ b.removeAttribute("data-arm"); b.textContent = "🗑️ احذف"; } }, 3000); }
+      }
+      if (act === "edit"){ openEditor(v, b.closest(".card")); }
+    });
+  });
+}
+function refreshVideoUI(){ renderVideos(); var gr = $("genResult"); if (gr.innerHTML){ var v = window._lastGenId ? findVideo(window._lastGenId) : S.videos[0]; if (v) renderGenResult(v); else gr.innerHTML = ""; } }
+function openEditor(v, card){
+  var zone = card.querySelector(".edit-zone"); if (!zone) return;
+  if (zone.innerHTML){ zone.innerHTML = ""; return; }
+  zone.innerHTML = '<div style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px">' +
+    '<label class="lbl">العنوان</label><input class="inp ed-title" value="' + esc(v.title) + '">' +
+    '<label class="lbl">الوصف</label><textarea class="inp ed-desc">' + esc(v.desc) + '</textarea>' +
+    '<label class="lbl">السكريبت</label><textarea class="inp ed-script" style="min-height:110px">' + esc(v.script) + '</textarea>' +
+    '<label class="lbl">فكرة الـ Thumbnail</label><input class="inp ed-thumb" value="' + esc(v.thumbIdea) + '">' +
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-green btn-sm ed-save" type="button">احفظ التعديلات</button><button class="btn btn-sm ed-cancel" type="button">إلغاء</button></div></div>';
+  zone.querySelector(".ed-save").addEventListener("click", function(){
+    v.title = zone.querySelector(".ed-title").value.trim() || v.title;
+    v.desc = zone.querySelector(".ed-desc").value;
+    v.script = zone.querySelector(".ed-script").value;
+    v.thumbIdea = zone.querySelector(".ed-thumb").value;
+    if (v.status === "published") v.status = "ready";
+    save(); toast("تحفظت التعديلات ✅"); refreshVideoUI();
+  });
+  zone.querySelector(".ed-cancel").addEventListener("click", function(){ zone.innerHTML = ""; });
+}
+/* ================= التعليقات ================= */
+function renderComments(){
+  $("tglAutoReply").checked = !!S.settings.autoReply;
+  $("tglAutoPublish").checked = !!S.settings.autoPublish;
+  $("replyModeText").textContent = !S.settings.autoReply ? "الرد التلقائي مطفي — الموظف ما يردش وحدو" : (S.settings.autoPublish ? "الرد التلقائي شاعل والردود تتنشر وحدها" : "الرد التلقائي شاعل — والردود تستنى الموافقة تاعك");
+  var box = $("commentsList");
+  var list = S.comments.filter(function(c){ return !c.dismissed; });
+  if (!list.length){ box.innerHTML = '<div class="card mut" style="line-height:2">ما كاش تعليقات جديدة درك. راك مرتاح 😌</div>'; return; }
+  box.innerHTML = list.map(function(c){
+    var h = '<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>👤 ' + esc(c.user) + '</b>' +
+      (c.published ? '<span class="badge b-green">الرد منشور</span>' : (S.settings.autoPublish ? '<span class="badge b-yellow">يتنشر تلقائيًا</span>' : '<span class="badge b-yellow">يستنى الموافقة</span>')) + '</div>' +
+      '<p style="line-height:2;margin-top:6px">' + esc(c.text) + '</p>';
+    if (!S.settings.autoReply && !c.replyShown){
+      h += '<button class="btn btn-sm" type="button" data-cact="gen" data-id="' + c.id + '" style="margin-top:8px">🤖 ولد رد بالذكاء الاصطناعي</button>';
+    } else {
+      h += '<div style="background:#111;border:1px solid var(--border);border-radius:12px;padding:11px 13px;margin-top:10px;line-height:2"><b style="color:#fca5a5">رد الموظف:</b> <span class="reply-text">' + esc(c.reply) + '</span></div>';
+      if (!c.published){
+        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-green btn-sm" type="button" data-cact="pub" data-id="' + c.id + '">انشر الرد</button>' +
+          '<button class="btn btn-sm" type="button" data-cact="edit" data-id="' + c.id + '">✏️ عدل الرد</button>' +
+          '<button class="btn btn-sm" type="button" data-cact="dis" data-id="' + c.id + '">تجاهل</button></div><div class="cedit-zone"></div>';
+      }
+    }
+    return h + '</div>';
+  }).join("");
+  box.querySelectorAll("[data-cact]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var c = null; S.comments.forEach(function(x){ if (x.id === b.getAttribute("data-id")) c = x; }); if (!c) return;
+      var act = b.getAttribute("data-cact");
+      if (act === "gen"){ c.replyShown = true; save(); renderComments(); }
+      if (act === "pub"){ publishReply(c); }
+      if (act === "dis"){ c.dismissed = true; save(); toast("تتجاهل التعليق"); renderComments(); }
+      if (act === "edit"){
+        var card = b.closest(".card"); var zone = card.querySelector(".cedit-zone");
+        if (zone.innerHTML){ zone.innerHTML = ""; return; }
+        zone.innerHTML = '<textarea class="inp" style="margin-top:10px">' + esc(c.reply) + '</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-green btn-sm csave" type="button">احفظ الرد</button><button class="btn btn-sm ccancel" type="button">إلغاء</button></div>';
+        zone.querySelector(".csave").addEventListener("click", function(){ var v = zone.querySelector("textarea").value.trim(); if (v) c.reply = v; save(); toast("تبدل الرد ✅"); renderComments(); });
+        zone.querySelector(".ccancel").addEventListener("click", function(){ zone.innerHTML = ""; });
+      }
+    });
+  });
+}
+function publishReply(c){
+  if (c.published) return;
+  c.published = true; S.repliesPublished++; save();
+  addFeed("💬", "رد على تعليق " + c.user);
+  toast("تنشر الرد على تعليق " + c.user + " ✅");
+  renderComments();
+}
+$("tglAutoReply").addEventListener("change", function(){
+  S.settings.autoReply = this.checked;
+  if (this.checked) S.comments.forEach(function(c){ c.replyShown = true; });
+  save(); renderComments();
+  toast(this.checked ? "تشعل الرد التلقائي 🤖" : "تطفى الرد التلقائي");
+});
+$("tglAutoPublish").addEventListener("change", function(){
+  S.settings.autoPublish = this.checked; save();
+  if (this.checked){
+    var n = 0; S.comments.forEach(function(c){ if (!c.dismissed && !c.published){ c.published = true; n++; } });
+    S.repliesPublished += n; save();
+    if (n) addFeed("💬", "نشر " + n + " ردود تلقائيًا");
+    toast(n ? "تنشرت " + n + " ردود وحدها ✅" : "النشر التلقائي تشعل — الردود الجاية تتنشر وحدها");
+  } else toast("تطفى النشر التلقائي — الردود تستنى موافقتك");
+  renderComments();
+});
+
+/* ================= الاشتراك ================= */
+var PLAN_FEATURES = {
+  monthly: ["الموظف يخدم على قناتك", "تحليل القناة (الدكتور)", "10 فيديوهات في الشهر", "ردود مقترحة على التعليقات"],
+  quarterly: ["كل مزايا الشهري", "تحليل معمق للقناة", "40 فيديو", "رد تلقائي على التعليقات"],
+  yearly: ["كل المزايا بلا حدود", "تحكم كامل في الستوديو", "فيديوهات بلا حدود", "أولوية في الدعم والتحديثات"]
+};
+function renderPlans(){
+  var a = S.auth;
+  var sub = $("mySubCard");
+  if (!a){ sub.innerHTML = "<h2>حالة اشتراكي</h2><p class='mut'>ما راكش داخل.</p>"; }
+  else if (a.mode === "admin"){ sub.innerHTML = "<h2>حالة اشتراكي</h2><p style='line-height:2'>أنت <b>الأدمن</b> — عندك وصول كامل بلا اشتراك. 👑</p>"; }
+  else {
+    var left = a.expiresAt ? daysLeft(a.expiresAt) : null;
+    sub.innerHTML = "<h2>حالة اشتراكي</h2><p style='line-height:2'>الحالة: <span class='badge b-green'>مفعل</span> &nbsp; العرض: <b>" + esc(a.planName) + "</b><br>ينتهي في: <b>" + fmtDate(a.expiresAt) + "</b>" + (left !== null ? " — باقيلك <b>" + left + " يوم</b>" : "") + (a.mode === "trial" ? "<br><span class='small' style='color:var(--yellow)'>راك في التجربة المجانية — فعل كود قبل ما تخلص باش ما يتحبسش الموظف.</span>" : "") + '</p><button class="btn btn-red btn-sm" type="button" onclick="document.getElementById(\'redeemInput\').focus()">جدد اشتراكك بكود جديد</button>';
+  }
+  $("plansGrid").innerHTML = ["monthly","quarterly","yearly"].map(function(k){
+    var hot = k === "quarterly";
+    return '<div class="card' + (hot ? " plan-hot" : "") + '">' + (hot ? '<span class="badge b-red" style="position:absolute;top:-11px;inset-inline-start:14px">الأكثر مبيعًا 🔥</span>' : "") +
+      "<h2>" + PLAN_INFO[k].name + '</h2><div class="plan-price">' + Number(S.prices[k]).toLocaleString("fr-DZ") + " دج<small> / " + (k === "monthly" ? "شهر" : k === "quarterly" ? "3 أشهر" : "سنة") + "</small></div>" +
+      '<ul class="kfaya">' + PLAN_FEATURES[k].map(function(f){ return "<li>" + f + "</li>"; }).join("") + "</ul>" +
+      '<button class="btn btn-red btn-block" type="button" data-buy="' + k + '" style="margin-top:10px">اشتري بكود</button>' +
+      '<button class="btn btn-block" type="button" data-ask="' + k + '" style="margin-top:8px">اطلب كود من الأدمن</button></div>';
+  }).join("");
+  document.querySelectorAll("[data-buy]").forEach(function(b){ b.addEventListener("click", function(){ $("redeemInput").focus(); $("redeemInput").scrollIntoView({ behavior: "smooth", block: "center" }); toast("دخل كود «" + PLAN_INFO[b.getAttribute("data-buy")].name + "» من التحت واضغط فعل الكود"); }); });
+  document.querySelectorAll("[data-ask]").forEach(function(b){ b.addEventListener("click", function(){ S.codeRequests++; save(); toast("وصل طلبك للأدمن ✅ يرد عليك بالكود بعد الدفع"); }); });
+}
+$("btnRedeem").addEventListener("click", function(){
+  var r = activateWithCode($("redeemInput").value);
+  var e = $("redeemErr"), o = $("redeemOk");
+  if (!r.ok){ e.textContent = r.msg; e.style.display = "block"; o.style.display = "none"; return; }
+  e.style.display = "none"; o.textContent = r.msg; o.style.display = "block";
+  $("tabsBar").classList.remove("hidden"); $("tabAdmin").classList.toggle("hidden", !S.adminMode);
+  renderPlans();
+});
+
+/* ================= الإعدادات ================= */
+var PERMS = [
+  { k: "publish", t: "النشر", d: "ينشر الفيديوهات الجاهزة وحدو" },
+  { k: "reply", t: "الرد", d: "يرد على تعليقات المتابعين" },
+  { k: "analyze", t: "التحليل", d: "يحلل القناة ويعطيك التشخيص" },
+  { k: "create", t: "صنع الفيديوهات", d: "يصنع فيديوهات من أفكارك" },
+  { k: "studio", t: "التحكم في ستوديو يوتيوب", d: "يدخل للستوديو ويدير الإعدادات" }
+];
+function renderSettings(){
+  $("tglFull").checked = !!S.settings.fullControl;
+  $("permsList").innerHTML = PERMS.map(function(p){
+    return '<div class="sw-row"><div><b>' + p.t + '</b><div class="small mut">' + p.d + '</div></div><label class="sw"><input type="checkbox" data-perm="' + p.k + '"' + (S.settings.perms[p.k] ? " checked" : "") + '><span class="tr"></span></label></div>';
+  }).join("");
+  document.querySelectorAll("[data-perm]").forEach(function(t){
+    t.addEventListener("change", function(){
+      S.settings.perms[t.getAttribute("data-perm")] = t.checked;
+      S.settings.fullControl = PERMS.every(function(p){ return S.settings.perms[p.k]; });
+      save(); renderSettings();
+    });
+  });
+  var a = S.auth;
+  $("accountInfo").innerHTML = a ? ("العرض الحالي: <b>" + esc(a.planName) + "</b>" + (a.expiresAt ? " — مفعل حتى <b>" + fmtDate(a.expiresAt) + "</b>" : "")) : "";
+  refreshInstallUI();
+}
+$("tglFull").addEventListener("change", function(){
+  var on = this.checked;
+  S.settings.fullControl = on;
+  PERMS.forEach(function(p){ S.settings.perms[p.k] = on; });
+  save(); renderSettings();
+  toast(on ? "الموظف عندو التحكم الكامل في قناتك 🤖" : "تنحات كل الصلاحيات");
+});
+$("btnStopAll").addEventListener("click", function(){
+  S.settings.fullControl = false;
+  PERMS.forEach(function(p){ S.settings.perms[p.k] = false; });
+  S.settings.autoReply = false; S.settings.autoPublish = false;
+  save(); renderSettings(); toast("تحبس كلش — الموظف وقف على الخدمة 🛑", true);
+});
+$("btnLogout").addEventListener("click", function(){
+  S.auth = null; S.adminMode = false; save();
+  $("tabsBar").classList.add("hidden");
+  goView("login"); refreshTrialBtn();
+  toast("تسجل الخروج. إلى اللقاء 👋");
+});
+
+/* ================= الأدمن ================= */
+function codeStatus(c){
+  if (c.status === "used") return { t: "مستعمل", cls: "b-green" };
+  if (c.status === "disabled") return { t: "معطل", cls: "b-red" };
+  if (new Date(c.expiresAt) < new Date()) return { t: "منتهي", cls: "b-gray" };
+  return { t: "غير مستعمل", cls: "b-yellow" };
+}
+function copyText(txt){
+  function done(){ toast("تنسخ الكود: " + txt); }
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, function(){ fallback(); }); } else fallback();
+  function fallback(){ var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch(e){} document.body.removeChild(ta); done(); }
+}
+function renderAdmin(){
+  var today = new Date(); var revToday = 0, revMonth = 0;
+  S.sales.forEach(function(s){ var d = new Date(s.date); if (d.toDateString() === today.toDateString()) revToday += s.amount; if (d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear()) revMonth += s.amount; });
+  var activeCustomers = S.codes.filter(function(c){ return c.status === "used" && c.subEndsAt && new Date(c.subEndsAt) > new Date(); }).length;
+  var stats = [
+    { ic: "💰", n: revToday.toLocaleString("fr-DZ") + " دج", t: "أرباح اليوم" },
+    { ic: "📅", n: revMonth.toLocaleString("fr-DZ") + " دج", t: "أرباح هاذا الشهر" },
+    { ic: "🎟️", n: String(S.sales.length), t: "أكواد مباعة" },
+    { ic: "👥", n: String(activeCustomers), t: "زبائن مفعلين" },
+    { ic: "📨", n: String(S.codeRequests), t: "طلبات أكواد جديدة" }
+  ];
+  $("adminStats").innerHTML = stats.map(function(s){ return '<div class="stat"><span class="ic">' + s.ic + '</span><b style="font-size:20px">' + s.n + '</b><span>' + s.t + '</span></div>'; }).join("");
+  $("codesList").innerHTML = S.codes.length ? S.codes.map(function(c){
+    var st = codeStatus(c);
+    return '<div class="rowline"><div><b dir="ltr">' + esc(c.code) + '</b> <span class="badge ' + st.cls + '">' + st.t + '</span><br><span class="small mut">' + PLAN_INFO[c.type].name + (c.customer ? " — " + esc(c.customer) : "") + " • ينتهي " + fmtDate(c.expiresAt) + '</span></div>' +
+      '<div style="display:flex;gap:6px"><button class="btn btn-sm" type="button" data-ccopy="' + esc(c.code) + '">نسخ</button>' +
+      (c.status !== "used" ? '<button class="btn btn-sm" type="button" data-ctoggle="' + esc(c.code) + '">' + (c.status === "disabled" ? "فعل" : "عطل") + '</button>' : "") +
+      '<button class="btn btn-sm" type="button" data-cdel="' + esc(c.code) + '">احذف</button></div></div>';
+  }).join("") : '<p class="mut" style="line-height:2">ما كاش أكواد. ولد أول كود من الفوق.</p>';
+  $("codesList").querySelectorAll("[data-ccopy]").forEach(function(b){ b.addEventListener("click", function(){ copyText(b.getAttribute("data-ccopy")); }); });
+  $("codesList").querySelectorAll("[data-ctoggle]").forEach(function(b){ b.addEventListener("click", function(){
+    S.codes.forEach(function(c){ if (c.code === b.getAttribute("data-ctoggle")) c.status = c.status === "disabled" ? "unused" : "disabled"; });
+    save(); renderAdmin(); toast("تبدلت حالة الكود");
+  }); });
+  $("codesList").querySelectorAll("[data-cdel]").forEach(function(b){ b.addEventListener("click", function(){
+    if (b.getAttribute("data-arm") === "1"){ S.codes = S.codes.filter(function(c){ return c.code !== b.getAttribute("data-cdel"); }); save(); renderAdmin(); toast("تحذف الكود"); }
+    else { b.setAttribute("data-arm", "1"); b.textContent = "متأكد؟"; setTimeout(function(){ if (document.body.contains(b)){ b.removeAttribute("data-arm"); b.textContent = "احذف"; } }, 3000); }
+  }); });
+  var customers = S.codes.filter(function(c){ return c.status === "used"; });
+  $("customersList").innerHTML = customers.length ? customers.map(function(c){
+    return '<div class="rowline"><div><b>' + esc(c.customer || "زبون") + '</b><br><span class="small mut">' + PLAN_INFO[c.type].name + " • خلص " + Number(c.price).toLocaleString("fr-DZ") + " دج • بدا " + fmtDate(c.usedAt) + '</span></div><span class="badge ' + (daysLeft(c.subEndsAt) > 0 ? "b-green" : "b-red") + '">باقي ' + Math.max(0, daysLeft(c.subEndsAt)) + ' يوم</span></div>';
+  }).join("") : '<p class="mut" style="line-height:2">ما كاش زبائن مفعلين درك.</p>';
+  $("priceMonthly").value = S.prices.monthly;
+  $("priceQuarterly").value = S.prices.quarterly;
+  $("priceYearly").value = S.prices.yearly;
+}
+$("genType").addEventListener("change", function(){ $("genDays").value = PLAN_INFO[this.value].days; });
+$("btnGenCode").addEventListener("click", function(){
+  var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function part(){ var s = ""; for (var i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)]; return s; }
+  var code, tries = 0;
+  do { code = "DZ-" + part() + "-" + part(); tries++; } while (S.codes.some(function(c){ return c.code === code; }) && tries < 20);
+  var type = $("genType").value;
+  var validity = Math.max(1, Number($("genDays").value) || PLAN_INFO[type].days);
+  var nc = { code: code, type: type, customer: $("genCustomer").value.trim(), price: Number(S.prices[type]) || 0, createdAt: new Date().toISOString(), expiresAt: daysFromNowISO(validity), status: "unused", usedAt: null, subEndsAt: null };
+  S.codes.unshift(nc); save();
+  var box = $("genResult");
+  box.innerHTML = 'الكود الجديد تاع <b>' + esc(nc.customer || "الزبون") + '</b> (' + PLAN_INFO[type].name + '):<br><b dir="ltr" style="font-size:22px;letter-spacing:1px">' + code + '</b><br><button class="btn btn-sm" type="button" id="btnCopyGen" style="margin-top:8px">📋 انسخ الكود</button>';
+  box.style.display = "block";
+  $("btnCopyGen").addEventListener("click", function(){ copyText(code); });
+  $("genCustomer").value = "";
+  renderAdmin();
+  toast("تولد كود جديد ✅");
+});
+$("btnSavePrices").addEventListener("click", function(){
+  S.prices.monthly = Math.max(0, Number($("priceMonthly").value) || 0);
+  S.prices.quarterly = Math.max(0, Number($("priceQuarterly").value) || 0);
+  S.prices.yearly = Math.max(0, Number($("priceYearly").value) || 0);
+  save(); toast("تحفظت الأسعار الجديدة ✅");
+});
+$("btnExitAdmin").addEventListener("click", function(){
+  S.adminMode = false; if (S.auth && S.auth.mode === "admin") S.auth = { mode: "code", planName: "سنوي (أدمن)", expiresAt: daysFromNowISO(365), code: "ADMIN" };
+  save(); $("tabAdmin").classList.add("hidden"); goView("home"); toast("رجعت لوضع الزبون");
+});
+
+/* ================= التثبيت PWA ================= */
+var deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredPrompt = e; refreshInstallUI(); });
+window.addEventListener("appinstalled", function(){ try { localStorage.setItem("aiemp_installed", "1"); } catch(e){} refreshInstallUI(); toast("تثبت التطبيق بنجاح ✅ تلقاه في الشاشة الرئيسية"); });
+function isStandalone(){ return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true; }
+function isInstalled(){ if (isStandalone()) return true; try { return localStorage.getItem("aiemp_installed") === "1"; } catch(e){ return false; } }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream; }
+function refreshInstallUI(){
+  var inst = isInstalled();
+  var hb = $("btnInstallHeader");
+  hb.textContent = inst ? "✅ مثبت" : "📥 ثبت التطبيق";
+  hb.classList.toggle("installed", inst);
+  var st = $("installStatus"); if (st) st.textContent = inst ? "مثبت ✅" : "غير مثبت";
+}
+function openInstallFlow(){
+  if (isInstalled()){ toast("التطبيق مثبت عندك من قبل ✅"); return; }
+  if (isIOS()){ $("iosModal").classList.add("on"); return; }
+  $("installModal").classList.add("on");
+}
+document.querySelectorAll(".install-trigger").forEach(function(b){ b.addEventListener("click", openInstallFlow); });
+$("btnInstallHeader").addEventListener("click", openInstallFlow);
+$("btnInstallLater").addEventListener("click", function(){ $("installModal").classList.remove("on"); });
+$("btnIosClose").addEventListener("click", function(){ $("iosModal").classList.remove("on"); });
+$("btnChromeClose").addEventListener("click", function(){ $("chromeModal").classList.remove("on"); });
+$("btnInstallNow").addEventListener("click", function(){
+  $("installModal").classList.remove("on");
+  if (deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(choice){
+      if (choice && choice.outcome === "accepted"){ try { localStorage.setItem("aiemp_installed", "1"); } catch(e){} }
+      deferredPrompt = null; refreshInstallUI();
+    });
+  } else { $("chromeModal").classList.add("on"); }
+});
+$("btnSheetInstall").addEventListener("click", function(){ $("installSheet").classList.remove("on"); S.sheetSeen = true; save(); openInstallFlow(); });
+$("btnSheetClose").addEventListener("click", function(){ $("installSheet").classList.remove("on"); S.sheetSeen = true; save(); });
+
+/* دخول الأدمن بالضغط 5 مرات على اللوغو */
+var logoTaps = 0, logoTimer = null;
+$("logoTap").addEventListener("click", function(){
+  logoTaps++; clearTimeout(logoTimer); logoTimer = setTimeout(function(){ logoTaps = 0; }, 2500);
+  if (logoTaps >= 5){
+    logoTaps = 0;
+    if (!S.auth) S.auth = { mode: "admin", planName: "الأدمن", expiresAt: null, code: "ADMIN-9999" };
+    S.adminMode = true; save();
+    $("tabsBar").classList.remove("hidden"); $("tabAdmin").classList.remove("hidden");
+    goView("admin"); toast("مرحبًا بيك في لوحة الأدمن 👑");
+  }
+});
+
+/* ================= البداية ================= */
+load();
+if ("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+var sessionExpired = false;
+if (S.auth && S.auth.expiresAt && new Date(S.auth.expiresAt) < new Date()){ S.auth = null; S.adminMode = false; sessionExpired = true; save(); }
+if (S.auth){ enterApp(); } else {
+  goView("login"); refreshTrialBtn();
+  if (sessionExpired) showLoginMsg("err", "انتهى اشتراكك ولا تجربتك المجانية. دخل كود تفعيل جديد باش تكمل.");
+}
+refreshInstallUI();
+if (!S.sheetSeen && !isInstalled() && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  setTimeout(function(){ $("installSheet").classList.add("on"); }, 1500);
+}
+</script>
+</body></script>
+</body>
+</html>
