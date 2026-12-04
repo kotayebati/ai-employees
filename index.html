@@ -281,6 +281,7 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
       </div>
       <p class="small" style="margin-top:8px">الحالة درك: <b id="replyModeText"></b></p>
     </div>
+    <div id="realComments"></div>
     <div id="commentsList"></div>
   </section>
 
@@ -304,6 +305,7 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
   <!-- ============ الإعدادات ============ -->
   <section class="view" id="view-settings">
     <h1>الإعدادات — التحكم الكامل</h1>
+    <div id="ytConnectCard"></div>
     <div class="card">
       <div class="sw-row" style="border-bottom:0">
         <div><b style="font-size:17px">خلي AI يتحكم كامل في قناتك</b><div class="small mut">كي تشعلو، تتفعل كل الصلاحيات تحت</div></div>
@@ -488,7 +490,9 @@ function seedState(){
     },
     doctorFixes: { thumb: false, intro: false, time: false },
     sheetSeen: false,
-    codeRequests: 0
+    codeRequests: 0,
+    ytKey: null,
+    ytConnected: false
   };
 }
 var S;
@@ -567,7 +571,17 @@ function refreshTrialBtn(){ if (S.trial.used && !(S.auth && S.auth.mode === "tri
 /* ================= الرئيسية ================= */
 function renderHome(){
   var readyCount = S.videos.filter(function(v){ return v.status === "ready"; }).length;
-  var stats = [
+  var stats;
+  if (S.ytConnected && ytChannel){
+    $("liveActivity").textContent = "القناة مربوطة: " + ytChannel.title + " — الموظف يخدم على بيانات حقيقية ✅";
+    stats = [
+      { ic: "👥", n: fmtNum(ytChannel.subscribers), t: "مشتركين في القناة" },
+      { ic: "👁️", n: fmtNum(ytChannel.totalViews), t: "مجموع المشاهدات" },
+      { ic: "🎞️", n: fmtNum(ytChannel.videoCount), t: "فيديوهات منشورة" },
+      { ic: "💬", n: String(S.repliesPublished), t: "تعليقات تم الرد عليها" },
+      { ic: "🎬", n: readyCount ? String(readyCount) + " جاهز" : "حتى واحد", t: "فيديو قيد الصنع" }
+    ];
+  } else stats = [
     { ic: "👁️", n: "12,480", t: "مشاهدات اليوم" },
     { ic: "👥", n: "+86", t: "مشتركين جدد" },
     { ic: "⏱️", n: "940 ساعة", t: "وقت المشاهدة" },
@@ -717,6 +731,7 @@ function renderComments(){
   $("tglAutoReply").checked = !!S.settings.autoReply;
   $("tglAutoPublish").checked = !!S.settings.autoPublish;
   $("replyModeText").textContent = !S.settings.autoReply ? "الرد التلقائي مطفي — الموظف ما يردش وحدو" : (S.settings.autoPublish ? "الرد التلقائي شاعل والردود تتنشر وحدها" : "الرد التلقائي شاعل — والردود تستنى الموافقة تاعك");
+  renderRealComments();
   var box = $("commentsList");
   var list = S.comments.filter(function(c){ return !c.dismissed; });
   if (!list.length){ box.innerHTML = '<div class="card mut" style="line-height:2">ما كاش تعليقات جديدة درك. راك مرتاح 😌</div>'; return; }
@@ -821,6 +836,7 @@ var PERMS = [
   { k: "studio", t: "التحكم في ستوديو يوتيوب", d: "يدخل للستوديو ويدير الإعدادات" }
 ];
 function renderSettings(){
+  renderYtCard();
   $("tglFull").checked = !!S.settings.fullControl;
   $("permsList").innerHTML = PERMS.map(function(p){
     return '<div class="sw-row"><div><b>' + p.t + '</b><div class="small mut">' + p.d + '</div></div><label class="sw"><input type="checkbox" data-perm="' + p.k + '"' + (S.settings.perms[p.k] ? " checked" : "") + '><span class="tr"></span></label></div>';
@@ -983,8 +999,131 @@ $("logoTap").addEventListener("click", function(){
   }
 });
 
+/* ================= ربط يوتيوب =================
+   الربط الحقيقي يمر على وسيط yt-connect (Cloudflare Worker) اللي يحفظ
+   رموز Google. إذا الوسيط ما كانش منشور ولا صرا أي خطأ في الشبكة،
+   التطبيق يرجع للبيانات التجريبية بصمت وما يتعطل حتى شيء. */
+var YT_WORKER = "https://yt-connect.adnanea207.workers.dev";
+var ytChannel = null;        /* بيانات القناة الحقيقية — في الذاكرة برك */
+var ytRealComments = null;   /* التعليقات الحقيقية — في الذاكرة برك */
+var ytCommentsLoading = false;
+function ytDeviceKey(){
+  if (!S.ytKey){
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    var r = "";
+    for (var i = 0; i < 16; i++) r += chars[Math.floor(Math.random() * chars.length)];
+    S.ytKey = "dev-" + r; save();
+  }
+  return S.ytKey;
+}
+function fmtNum(x){ if (x == null || x === "") return "—"; var n = Number(x); return isNaN(n) ? String(x) : n.toLocaleString("fr-DZ"); }
+function ytApi(path){
+  return fetch(YT_WORKER + path).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+}
+function renderYtCard(){
+  var box = $("ytConnectCard"); if (!box) return;
+  if (!S.ytConnected){
+    box.innerHTML = '<div class="card" style="border-color:#14532d"><h2>🔗 ربط قناة يوتيوب</h2>' +
+      '<p style="line-height:2">اربط قناتك باش الموظف يخدم على بيانات حقيقية: إحصائيات قناتك، تعليقاتها، والرد عليها من هنا مباشرة.</p>' +
+      '<p class="small mut" style="line-height:1.9">الربط يتم بتسجيل الدخول الرسمي من Google — إحنا ما نشوفوش كلمة السر تاعك أبدًا، وتقدر تفصل الربط في أي وقت.</p>' +
+      '<button class="btn btn-red btn-block" type="button" id="btnYtConnect" style="margin-top:10px">اربط قناتك بـ Google</button></div>';
+    $("btnYtConnect").addEventListener("click", function(){
+      window.open(YT_WORKER + "/auth/youtube/start?k=" + encodeURIComponent(ytDeviceKey()), "_blank");
+    });
+  } else {
+    var info = ytChannel
+      ? '<div style="display:flex;gap:10px;align-items:center;margin-top:8px">' + (ytChannel.avatar ? '<img src="' + esc(ytChannel.avatar) + '" alt="" style="width:48px;height:48px;border-radius:50%">' : "") + '<div><b>' + esc(ytChannel.title) + '</b><div class="small mut">' + fmtNum(ytChannel.subscribers) + ' مشترك • ' + fmtNum(ytChannel.videoCount) + ' فيديو • ' + fmtNum(ytChannel.totalViews) + ' مشاهدة</div></div></div>'
+      : '<p class="small mut" style="line-height:1.9;margin-top:6px">القناة مربوطة — رايح يجيب معلوماتها…</p>';
+    box.innerHTML = '<div class="card" style="border-color:#14532d"><h2>🔗 ربط قناة يوتيوب</h2>' +
+      '<p style="line-height:2;margin:0"><span class="badge b-green">مربوطة ✅</span></p>' + info +
+      '<button class="btn btn-block" type="button" id="btnYtDisconnect" style="margin-top:12px">افصل الربط</button></div>';
+    $("btnYtDisconnect").addEventListener("click", function(){
+      var b = this; b.disabled = true; b.textContent = "رايح يفصل…";
+      ytApi("/api/disconnect?k=" + encodeURIComponent(ytDeviceKey())).then(function(){
+        S.ytConnected = false; ytChannel = null; ytRealComments = null; save();
+        renderYtCard(); renderHome();
+        toast("تفصل ربط القناة");
+      });
+    });
+  }
+}
+function ytFetchChannel(){
+  ytApi("/api/channel?k=" + encodeURIComponent(ytDeviceKey())).then(function(d){
+    if (d && d.connected){
+      ytChannel = d;
+      if ($("view-home").classList.contains("on")) renderHome();
+      if ($("view-settings").classList.contains("on")) renderYtCard();
+    } else if (d && d.connected === false){
+      S.ytConnected = false; ytChannel = null; save();
+      if ($("view-settings").classList.contains("on")) renderYtCard();
+    }
+  });
+}
+function ytBoot(){
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get("yt") === "connected"){
+      S.ytConnected = true; save();
+      try { history.replaceState(null, "", location.pathname); } catch(e){}
+      setTimeout(function(){ toast("تربطت قناتك بنجاح ✅"); }, 700);
+    }
+  } catch(e){}
+  if (S.ytConnected){
+    ytApi("/api/status?k=" + encodeURIComponent(ytDeviceKey())).then(function(d){
+      if (d && d.connected){ ytFetchChannel(); }
+      else if (d){ S.ytConnected = false; save(); if ($("view-settings").classList.contains("on")) renderYtCard(); }
+    });
+  }
+}
+function renderRealComments(){
+  var box = $("realComments"); if (!box) return;
+  if (!S.ytConnected){ box.innerHTML = ""; return; }
+  if (ytRealComments === null){
+    box.innerHTML = '<div class="card mut" style="line-height:2">رايح يجيب التعليقات الحقيقية من قناتك…</div>';
+    if (!ytCommentsLoading){
+      ytCommentsLoading = true;
+      ytApi("/api/comments?k=" + encodeURIComponent(ytDeviceKey())).then(function(d){
+        ytCommentsLoading = false;
+        ytRealComments = (d && d.connected && d.comments) ? d.comments : [];
+        if ($("view-comments").classList.contains("on")) renderRealComments();
+      });
+    }
+    return;
+  }
+  if (!ytRealComments.length){
+    box.innerHTML = '<div class="card"><h2>💬 تعليقات حقيقية من قناتك</h2><p class="mut" style="line-height:2">ما كاش تعليقات جديدة في قناتك درك.</p></div>';
+    return;
+  }
+  box.innerHTML = '<div class="card" style="border-color:#14532d"><h2>💬 تعليقات حقيقية من قناتك</h2>' + ytRealComments.map(function(c, i){
+    return '<div style="border-top:1px solid var(--border);padding:12px 0">' +
+      '<b>👤 ' + esc(c.author) + '</b> <span class="small mut">• 👍 ' + fmtNum(c.likeCount) + '</span>' +
+      '<p style="line-height:2;margin-top:4px">' + esc(c.text) + '</p>' +
+      '<textarea class="inp" id="ytReply-' + i + '" placeholder="اكتب ردك هنا…" style="min-height:60px"></textarea>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn btn-green btn-sm" type="button" data-ytpub="' + i + '">انشر الرد</button><span class="small" id="ytReplyMsg-' + i + '"></span></div></div>';
+  }).join("") + '</div>';
+  box.querySelectorAll("[data-ytpub]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var c = ytRealComments[Number(b.getAttribute("data-ytpub"))]; if (!c) return;
+      var i = b.getAttribute("data-ytpub");
+      var ta = $("ytReply-" + i), msg = $("ytReplyMsg-" + i);
+      var text = ta.value.trim();
+      if (!text){ msg.textContent = "اكتب الرد أولًا."; msg.style.color = "var(--red)"; return; }
+      b.disabled = true; msg.textContent = "رايح ينشر…"; msg.style.color = "";
+      fetch(YT_WORKER + "/api/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: ytDeviceKey(), parentId: c.id, text: text }) })
+        .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }).catch(function(){ return { ok: false, d: null }; }); })
+        .then(function(res){
+          b.disabled = false;
+          if (res.ok && res.d && !res.d.error){ msg.textContent = "تنشر الرد على يوتيوب ✅"; msg.style.color = "var(--green)"; ta.value = ""; addFeed("💬", "رد على تعليق حقيقي من " + c.author); }
+          else { msg.textContent = "ما تنشرش الرد — عاود المحاولة."; msg.style.color = "var(--red)"; }
+        })
+        .catch(function(){ b.disabled = false; msg.textContent = "ما تنشرش الرد — تحقق من الاتصال."; msg.style.color = "var(--red)"; });
+    });
+  });
+}
+
 /* ================= البداية ================= */
 load();
+ytBoot();
 if ("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 var sessionExpired = false;
 if (S.auth && S.auth.expiresAt && new Date(S.auth.expiresAt) < new Date()){ S.auth = null; S.adminMode = false; sessionExpired = true; save(); }
