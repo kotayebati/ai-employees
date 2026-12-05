@@ -147,6 +147,7 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
     <button class="tab on" data-view="home" type="button">الرئيسية</button>
     <button class="tab" data-view="doctor" type="button">الدكتور</button>
     <button class="tab" data-view="maker" type="button">الصانع</button>
+    <button class="tab" data-view="team" type="button">الفريق</button>
     <button class="tab" data-view="comments" type="button">التعليقات</button>
     <button class="tab" data-view="plans" type="button">الاشتراك</button>
     <button class="tab" data-view="settings" type="button">الإعدادات</button>
@@ -265,6 +266,36 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
     <div id="genResult"></div>
     <h2 style="font-size:19px;font-weight:800;margin:18px 0 12px">🎞️ فيديوهاتي</h2>
     <div id="myVideos"></div>
+  </section>
+
+
+  <!-- ============ الفريق ============ -->
+  <section class="view" id="view-team">
+    <h1>الفريق — وكلاء الذكاء الاصطناعي</h1>
+    <div class="card">
+      <h2>👥 فريقك</h2>
+      <p class="small mut" style="line-height:1.9">هاذو موظفين ذكاء اصطناعي حقيقيين، كل واحد عندو اختصاصو. تقدر تهدر مع أي واحد وحدو، ولا تعطي للفريق كامل هدف واحد ويتعاونو عليه خطوة بخطوة.</p>
+      <div class="grid" id="teamGrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>➕ زيد موظف جديد</h2>
+      <label class="lbl" for="agName">الاسم</label>
+      <input class="inp" id="agName" placeholder="مثال: كريم">
+      <label class="lbl" for="agEmoji">الإيموجي</label>
+      <input class="inp" id="agEmoji" placeholder="🤖" maxlength="4">
+      <label class="lbl" for="agRole">الاختصاص (واش يدير)</label>
+      <input class="inp" id="agRole" placeholder="مثال: خبير مونتاج ومؤثرات صوتية">
+      <button class="btn btn-block" id="btnAddAgent" type="button" style="margin-top:12px">زيد الموظف للفريق</button>
+    </div>
+    <div class="card" style="border-color:#14532d">
+      <h2>🎯 مهمة للفريق كامل</h2>
+      <p class="small mut" style="line-height:1.9">اكتب هدف واحد، والمدير يقسّمو لمهام: الباحثة تلقى الأفكار، الكاتب يكتب السكريبت، والخبيرة تجهّز العناوين — كل واحد يبني على خدمة اللي قبلو.</p>
+      <textarea class="inp" id="teamGoal" placeholder="مثال: نحب نطوّر قناتي تاع الطبخ ونوصل لـ 10 آلاف مشترك"></textarea>
+      <button class="btn btn-red btn-block" id="btnMission" type="button" style="margin-top:12px">🚀 شغّل الفريق</button>
+      <div class="err" id="teamErr"></div>
+    </div>
+    <div id="teamChatBox"></div>
+    <div id="teamMissions"></div>
   </section>
 
   <!-- ============ التعليقات ============ -->
@@ -492,15 +523,16 @@ function seedState(){
     sheetSeen: false,
     codeRequests: 0,
     ytKey: null,
-    ytConnected: false
+    ytConnected: false,
+    team: { custom: [], chats: {}, missions: [] }
   };
 }
 var S;
-function load(){ try { var raw = localStorage.getItem(LS_KEY); S = raw ? JSON.parse(raw) : seedState(); if (!S || S.v !== 1) S = seedState(); } catch(e){ S = seedState(); } }
+function load(){ try { var raw = localStorage.getItem(LS_KEY); S = raw ? JSON.parse(raw) : seedState(); if (!S || S.v !== 1) S = seedState(); if (S && !S.team) S.team = { custom: [], chats: {}, missions: [] }; } catch(e){ S = seedState(); } }
 function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} }
 
 /* ================= التنقل ================= */
-var VIEWS = ["login","home","doctor","maker","comments","plans","settings","admin"];
+var VIEWS = ["login","home","doctor","maker","team","comments","plans","settings","admin"];
 function goView(name){
   VIEWS.forEach(function(v){ $("view-" + v).classList.toggle("on", v === name); });
   document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("on", t.getAttribute("data-view") === name); });
@@ -508,6 +540,7 @@ function goView(name){
   if (name === "home") renderHome();
   if (name === "doctor") renderDoctor();
   if (name === "maker") renderVideos();
+  if (name === "team") renderTeam();
   if (name === "comments") renderComments();
   if (name === "plans") renderPlans();
   if (name === "settings") renderSettings();
@@ -1135,7 +1168,164 @@ refreshInstallUI();
 if (!S.sheetSeen && !isInstalled() && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
   setTimeout(function(){ $("installSheet").classList.add("on"); }, 1500);
 }
+
+/* ================= الفريق — وكلاء ذكاء اصطناعي حقيقيين ================= */
+var GEMINI_PROXY = "https://gemini-proxy.adnanea207.workers.dev";
+var TEAM_AGENTS = [
+  { id: "manager", emoji: "🧑‍💼", name: "ياسين", role: "مدير الفريق", desc: "يقسّم الهدف لمهام، يوزّعها على الفريق، ويراجع النتيجة النهائية", sys: "أنت ياسين، مدير فريق محتوى يوتيوب جزائري. أسلوبك عملي ومباشر، بالدارجة الجزائرية الواضحة، نقاط قصيرة بلا مقدمات طويلة." },
+  { id: "researcher", emoji: "🔎", name: "سارة", role: "باحثة الترندات", desc: "تلقى المواضيع الرائجة والأفكار اللي تجيب مشاهدات في الجزائر", sys: "أنت سارة، باحثة ترندات يوتيوب متخصصة في الجمهور الجزائري والمغاربي. تقترح أفكارًا واقعية قابلة للتنفيذ، بالدارجة الجزائرية الواضحة." },
+  { id: "writer", emoji: "✍️", name: "أمين", role: "كاتب السيناريو", desc: "يكتب سكريبتات فيديو تجذب من أول 5 ثواني حتى النهاية", sys: "أنت أمين، كاتب سكريبتات يوتيوب. تكتب بالدارجة الجزائرية، بداية قوية تجذب الانتباه، أجزاء واضحة، وخاتمة فيها دعوة للتفاعل والاشتراك." },
+  { id: "booster", emoji: "🚀", name: "ليلى", role: "خبيرة العناوين والتفاعل", desc: "عناوين قوية، وصف محسّن، وخطط لرفع التفاعل والمشاهدات", sys: "أنت ليلى، خبيرة عناوين وسيو يوتيوب للجمهور الجزائري. عناوينك قصيرة وقوية وتثير الفضول بلا كذب، بالدارجة الجزائرية أو عربية بسيطة." }
+];
+var teamChatOpen = null;
+var teamBusy = false;
+function teamAgents(){ return TEAM_AGENTS.concat(S.team.custom || []); }
+function agentById(id){ var f = null; teamAgents().forEach(function(a){ if (a.id === id) f = a; }); return f; }
+function askGemini(sysText, contents, maxTok){
+  return new Promise(function(resolve, reject){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 120000);
+    fetch(GEMINI_PROXY, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({
+        model: "gemini-3.8-flash",
+        systemInstruction: { parts: [{ text: sysText }] },
+        contents: contents,
+        generationConfig: { maxOutputTokens: maxTok || 2048, temperature: 0.8 }
+      })
+    }).then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+    .then(function(res){
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("http");
+      var parts = res.j && res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts;
+      var txt = "";
+      if (parts) parts.forEach(function(p){ if (p.text) txt += p.text; });
+      txt = txt.trim();
+      if (!txt) throw new Error("empty");
+      resolve(txt);
+    }).catch(function(e){ clearTimeout(timer); reject(e); });
+  });
+}
+function renderTeam(){
+  var g = $("teamGrid");
+  if (g){
+    g.innerHTML = teamAgents().map(function(a){
+      return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center">' +
+        '<div style="font-size:38px">' + esc(a.emoji) + '</div>' +
+        '<b style="font-size:16px">' + esc(a.name) + '</b>' +
+        '<div class="small" style="color:var(--green);font-weight:700">' + esc(a.role) + '</div>' +
+        '<p class="small mut" style="line-height:1.8;min-height:44px">' + esc(a.desc) + '</p>' +
+        '<button class="btn btn-sm btn-block" type="button" data-chat="' + esc(a.id) + '">💬 اهدر معاه</button></div>';
+    }).join("");
+    g.querySelectorAll("[data-chat]").forEach(function(b){ b.addEventListener("click", function(){ teamChatOpen = b.getAttribute("data-chat"); renderTeam(); var box = $("teamChatBox"); if (box) box.scrollIntoView({ behavior: "smooth", block: "start" }); }); });
+  }
+  renderTeamChat();
+  renderMissions();
+}
+function renderTeamChat(){
+  var box = $("teamChatBox");
+  if (!box) return;
+  if (!teamChatOpen){ box.innerHTML = ""; return; }
+  var a = agentById(teamChatOpen);
+  if (!a){ box.innerHTML = ""; return; }
+  var msgs = (S.team.chats[teamChatOpen] || []);
+  var html = '<div class="card"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:30px">' + esc(a.emoji) + '</span><div><b>' + esc(a.name) + '</b><div class="small mut">' + esc(a.role) + '</div></div><button class="btn btn-sm" type="button" id="btnCloseChat" style="margin-inline-start:auto">✕</button></div>';
+  html += '<div id="chatMsgs" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto">';
+  if (!msgs.length) html += '<p class="small mut" style="line-height:1.9">سلام! أنا ' + esc(a.name) + '، ' + esc(a.role) + '. اسقسيني على أي حاجة في اختصاصي.</p>';
+  msgs.forEach(function(m){
+    if (m.from === "me") html += '<div style="align-self:flex-start;background:var(--red);color:#fff;border-radius:14px;padding:9px 13px;max-width:85%;line-height:1.9;font-size:14px">' + esc(m.text) + '</div>';
+    else html += '<div style="align-self:flex-end;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:9px 13px;max-width:85%;line-height:1.9;font-size:14px;white-space:pre-line">' + esc(m.text) + '</div>';
+  });
+  html += '</div><div style="display:flex;gap:8px;margin-top:12px"><input class="inp" id="chatInput" placeholder="اكتب رسالتك…" style="flex:1"><button class="btn btn-red" id="btnSendChat" type="button">ابعث</button></div></div>';
+  box.innerHTML = html;
+  $("btnCloseChat").addEventListener("click", function(){ teamChatOpen = null; renderTeam(); });
+  var send = function(){
+    var inp = $("chatInput"); var text = String(inp.value || "").trim();
+    if (!text || teamBusy) return;
+    teamBusy = true;
+    if (!S.team.chats[teamChatOpen]) S.team.chats[teamChatOpen] = [];
+    var hist = S.team.chats[teamChatOpen];
+    hist.push({ from: "me", text: text });
+    hist.push({ from: "agent", text: "…" });
+    save(); renderTeamChat();
+    var contents = hist.slice(0, -1).slice(-8).map(function(m){ return { role: m.from === "me" ? "user" : "model", parts: [{ text: m.text }] }; });
+    askGemini(a.sys + " جاوب بالدارجة الجزائرية، ردود مفيدة ومختصرة (حتى 120 كلمة).", contents, 1024).then(function(reply){
+      hist[hist.length - 1].text = reply; teamBusy = false; save(); renderTeamChat();
+    }).catch(function(){
+      hist[hist.length - 1].text = "سمحلي، تعذّر الاتصال بالذكاء الاصطناعي درك. تأكد من الإنترنت وعاود المحاولة."; teamBusy = false; save(); renderTeamChat();
+    });
+  };
+  $("btnSendChat").addEventListener("click", send);
+  $("chatInput").addEventListener("keydown", function(e){ if (e.key === "Enter") send(); });
+  var cm = $("chatMsgs"); if (cm) cm.scrollTop = cm.scrollHeight;
+}
+function renderMissions(){
+  var box = $("teamMissions");
+  if (!box) return;
+  if (!S.team.missions.length){ box.innerHTML = ""; return; }
+  box.innerHTML = S.team.missions.map(function(m){
+    var html = '<div class="card"><h2>🎯 ' + esc(m.goal) + '</h2><p class="small mut">' + esc(m.dateText || "") + ' — الحالة: ' + (m.status === "done" ? "✅ كملت" : (m.status === "error" ? "⚠️ توقفت بخطأ" : "⏳ راهي تخدم…")) + '</p>';
+    m.steps.forEach(function(st){
+      var a = agentById(st.agentId) || { emoji: "🤖", name: "" };
+      html += '<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px"><b>' + esc(a.emoji) + ' ' + esc(a.name) + ' — ' + esc(st.title) + '</b>';
+      if (st.status === "working") html += '<p class="mut" style="line-height:1.9;margin-top:6px">راهو يخدم على هاذ الخطوة…</p>';
+      else if (st.status === "error") html += '<p style="line-height:1.9;margin-top:6px;color:#fca5a5">تعذّر إكمال هاذ الخطوة (مشكل اتصال بالذكاء الاصطناعي). عاود تشغيل المهمة من بعد.</p>';
+      else html += '<p style="line-height:1.9;margin-top:6px;white-space:pre-line">' + esc(st.text) + '</p>';
+      html += '</div>';
+    });
+    html += '</div>';
+    return html;
+  }).join("");
+}
+function runMission(){
+  var goal = String(($("teamGoal").value || "")).trim();
+  var err = $("teamErr");
+  if (!goal){ err.textContent = "اكتب الهدف أولًا."; err.style.display = "block"; return; }
+  if (teamBusy){ err.textContent = "الفريق راهو يخدم على مهمة — استنى حتى تكمل."; err.style.display = "block"; return; }
+  err.style.display = "none";
+  teamBusy = true;
+  var m = { id: "m" + Date.now(), goal: goal, status: "running", dateText: fmtDate(new Date().toISOString()), steps: [] };
+  S.team.missions.unshift(m);
+  if (S.team.missions.length > 10) S.team.missions.length = 10;
+  $("teamGoal").value = "";
+  save(); renderMissions();
+  addFeed("👥", "الفريق بدا مهمة جديدة: " + goal.slice(0, 40));
+  var plan = [
+    { agentId: "manager", title: "الخطة وتقسيم المهام", prompt: function(){ return "الهدف: " + goal + "\nقسّم هاذا الهدف لخطة عملية من 4 خطوات مرقمة قصيرة، وحدد في كل خطوة شكون يخدمها من الفريق (سارة الباحثة، أمين الكاتب، ليلى خبيرة العناوين). الخطة برك، بلا مقدمات."; } },
+    { agentId: "researcher", title: "البحث والأفكار", prompt: function(){ return "الهدف: " + goal + "\nالخطة: " + m.steps[0].text + "\nاقترح 5 أفكار فيديوهات أو مواضيع رائجة تخدم هاذا الهدف للجمهور الجزائري، كل فكرة في سطر مع سبب نجاحها المتوقع باختصار."; } },
+    { agentId: "writer", title: "كتابة السكريبت", prompt: function(){ return "الهدف: " + goal + "\nالأفكار المقترحة: " + m.steps[1].text + "\nاختر أقوى فكرة واكتب سكريبت فيديو يوتيوب قصير (60-90 ثانية): مقدمة تجذب في أول 5 ثواني، 3 أجزاء واضحة، وخاتمة فيها دعوة للاشتراك والتعليق."; } },
+    { agentId: "booster", title: "العناوين والوصف", prompt: function(){ return "سكربت الفيديو: " + m.steps[2].text + "\nاقترح 5 عناوين قوية لهاذا الفيديو، من بعد وصفًا قصيرًا لليوتيوب (3 أسطر)، و3 هاشتاغات مناسبة."; } }
+  ];
+  var i = 0;
+  function next(){
+    if (i >= plan.length){ m.status = "done"; teamBusy = false; save(); renderMissions(); toast("كمل الفريق المهمة ✅"); return; }
+    var step = plan[i];
+    var st = { agentId: step.agentId, title: step.title, text: "", status: "working" };
+    m.steps.push(st); save(); renderMissions();
+    var a = agentById(step.agentId);
+    askGemini(a.sys, [{ role: "user", parts: [{ text: step.prompt() }] }], 2048).then(function(txt){
+      st.text = txt; st.status = "done"; i++; save(); renderMissions(); next();
+    }).catch(function(){
+      st.status = "error"; m.status = "error"; teamBusy = false; save(); renderMissions();
+    });
+  }
+  next();
+}
+$("btnMission").addEventListener("click", runMission);
+$("btnAddAgent").addEventListener("click", function(){
+  var name = String($("agName").value || "").trim();
+  var role = String($("agRole").value || "").trim();
+  var emoji = String($("agEmoji").value || "").trim() || "🤖";
+  if (!name || !role){ toast("دخل الاسم والاختصاص أولًا", true); return; }
+  S.team.custom.push({ id: "c" + Date.now(), emoji: emoji, name: name, role: role, desc: role, sys: "أنت " + name + "، موظف ذكاء اصطناعي اختصاصك: " + role + ". تساعد صاحب قناة يوتيوب جزائري، وتجاوب بالدارجة الجزائرية الواضحة والمفيدة." });
+  save();
+  $("agName").value = ""; $("agRole").value = ""; $("agEmoji").value = "";
+  renderTeam();
+  toast("تزاد " + name + " للفريق ✅");
+});
+
 </script>
-</body></script>
 </body>
 </html>
