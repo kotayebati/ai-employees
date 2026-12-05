@@ -356,6 +356,12 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
       <button class="btn btn-red install-trigger" type="button" style="margin-top:10px">ثبت التطبيق الآن</button>
     </div>
     <div class="card">
+      <h2>🔗 شارك التطبيق</h2>
+      <p class="small mut" style="line-height:1.9">ابعث رابط التطبيق لأي واحد: يفتحو في المتصفح ولا يثبتو في تلفونو.</p>
+      <button class="btn btn-red btn-block" id="btnCopyAppLink" type="button" style="margin-top:10px">📋 انسخ رابط التطبيق</button>
+      <button class="btn btn-block" id="btnShareApp" type="button" style="margin-top:8px">📤 شارك التطبيق</button>
+    </div>
+    <div class="card">
       <h2>الحساب</h2>
       <p class="small mut" style="line-height:1.9" id="accountInfo"></p>
       <button class="btn btn-block" id="btnLogout" type="button" style="margin-top:10px">تسجيل الخروج</button>
@@ -1324,6 +1330,21 @@ $("btnAddAgent").addEventListener("click", function(){
   $("agName").value = ""; $("agRole").value = ""; $("agEmoji").value = "";
   renderTeam();
   toast("تزاد " + name + " للفريق ✅");
+});
+
+
+/* ================= نسخ ومشاركة رابط التطبيق ================= */
+var APP_LINK = "https://kotayebati.github.io/ai-employees/";
+function copyAppLink(){
+  function done(){ toast("تم نسخ رابط التطبيق ✅"); }
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(APP_LINK).then(done, function(){ fallback(); }); } else fallback();
+  function fallback(){ var ta = document.createElement("textarea"); ta.value = APP_LINK; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch(e){} document.body.removeChild(ta); done(); }
+}
+$("btnCopyAppLink").addEventListener("click", copyAppLink);
+$("btnShareApp").addEventListener("click", function(){
+  if (navigator.share){
+    navigator.share({ title: "موظفي AI", text: "جرّب تطبيق «موظفي AI» — فريق ذكاء اصطناعي يدير قناتك على اليوتيوب:", url: APP_LINK }).catch(function(){});
+  } else copyAppLink();
 });
 
 </script>
