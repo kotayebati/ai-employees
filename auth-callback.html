@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إتمام ربط القناة — موظفي AI</title>
+<style>
+  body{font-family:Tahoma,Arial,sans-serif;background:#0F0F0F;color:#F1F1F1;padding:28px;line-height:2;margin:0}
+  main{max-width:560px;margin:60px auto;background:#1A1A1A;border:1px solid #272727;border-radius:16px;padding:28px;text-align:center}
+  h1{font-size:21px;margin-top:0}
+  a{color:#22C55E}
+  .spin{display:inline-block;width:34px;height:34px;border:4px solid #333;border-top-color:#FF0000;border-radius:50%;animation:s 1s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="spin" id="spin"></div>
+  <h1 id="title">جارٍ إتمام ربط قناتك…</h1>
+  <p id="msg">لحظات ويُكمل الربط ونرجع بك إلى التطبيق.</p>
+  <p><a href="https://kotayebati.github.io/ai-employees/">الرجوع إلى تطبيق موظفي AI</a></p>
+</main>
+<script>
+(function(){
+  var APP = "https://kotayebati.github.io/ai-employees/";
+  var WORKER = "https://yt-connect.adnanea207.workers.dev";
+  var q = new URLSearchParams(location.search);
+  var code = q.get("code"), state = q.get("state"), err = q.get("error");
+  function fail(t){
+    document.getElementById("spin").style.display = "none";
+    document.getElementById("title").textContent = "لم يكتمل الربط";
+    document.getElementById("msg").textContent = t;
+  }
+  if (err){ fail("ألغيت الموافقة أو رفضتها Google. ارجع إلى التطبيق وعاود الربط."); return; }
+  if (!code || !state){ fail("وصلنا بلا رمز صالح. ارجع إلى التطبيق وعاود الربط من الإعدادات."); return; }
+  fetch(WORKER + "/auth/youtube/exchange", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code: code, state: state })
+  }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+  .then(function(x){
+    if (x.ok && x.d && x.d.ok){ location.replace(APP + "?yt=connected"); }
+    else fail("رفض الخادم إتمام الربط. ارجع إلى التطبيق وعاود المحاولة.");
+  })
+  .catch(function(){ fail("حدثت مشكلة في الاتصال. ارجع إلى التطبيق وعاود المحاولة."); });
+})();
+</script>
+</body>
+</html>
