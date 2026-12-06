@@ -471,13 +471,29 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
 <div class="overlay" id="studioOverlay">
   <div class="modal" style="max-width:440px;text-align:start;max-height:92vh;overflow:auto">
     <h2 style="font-size:20px;font-weight:900;margin-bottom:4px">🎥 استوديو الفيديو الحقيقي</h2>
-    <p class="small mut" style="line-height:1.9">يصنع ملف فيديو فعلي داخل هاتفك: رسوم ستيك مان متحركة + موسيقى + عناوين مكتوبة داخل الفيديو. الفيديو بلا تعليق صوتي — تقدر تزيد صوتك في CapCut إذا حبيت.</p>
+    <p class="small mut" style="line-height:1.9">اختر الأسلوب واكتب نصوصك بنفسك — الاستوديو يصنع منها ملف فيديو فعليًا داخل هاتفك: رسوم متحركة + موسيقى + عناوين. الفيديو بلا تعليق صوتي — تقدر تزيد صوتك في CapCut إذا حبيت.</p>
     <label class="lbl" for="stTitle">العنوان داخل الفيديو</label>
     <input class="inp" id="stTitle">
+    <label class="lbl">أسلوب الفيديو</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm st-style" type="button" data-style="stick">🧍 ستيك مان</button>
+      <button class="btn btn-sm st-style" type="button" data-style="bighead">😀 وجه كرتوني</button>
+      <button class="btn btn-sm st-style" type="button" data-style="text">✨ نصوص متحركة</button>
+      <button class="btn btn-sm st-style" type="button" data-style="dark">🌙 داكن سينمائي</button>
+      <button class="btn btn-sm st-style" type="button" data-style="color">🎨 ملوّن مرح</button>
+    </div>
+    <label class="lbl" for="stLine1">السطر الأول في الفيديو</label>
+    <input class="inp" id="stLine1">
+    <label class="lbl" for="stLine2">السطر الثاني</label>
+    <input class="inp" id="stLine2">
+    <label class="lbl" for="stLine3">السطر الثالث</label>
+    <input class="inp" id="stLine3">
     <label class="lbl" for="stPrize">الجائزة (رقم فقط — خليه فارغ إذا ما كاش جائزة)</label>
     <input class="inp" id="stPrize" inputmode="numeric" placeholder="1000">
     <label class="lbl" for="stChannel">اسم القناة</label>
     <input class="inp" id="stChannel">
+    <label class="lbl" for="stCta">الدعوة في نهاية الفيديو</label>
+    <input class="inp" id="stCta">
     <div style="text-align:center;margin-top:12px">
       <canvas id="stCanvas" width="720" height="1280" style="width:min(300px,80vw);border-radius:16px;border:1px solid var(--border);background:#F3EEE0"></canvas>
     </div>
@@ -783,6 +799,12 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
 }
 var STUDIO_DUR = 16, stAnim = null, stRec = null, stMusicObj = null;
 var stVideo = { idea: "", parts: [] };
+var stStyle = "stick";
+function stSetStyle(s){
+  stStyle = s;
+  document.querySelectorAll(".st-style").forEach(function(b){ b.classList.toggle("btn-red", b.getAttribute("data-style") === s); });
+}
+document.querySelectorAll(".st-style").forEach(function(b){ b.addEventListener("click", function(){ stSetStyle(b.getAttribute("data-style")); }); });
 function stFit(ctx, text, maxW, base, min){
   var s = base;
   ctx.font = "900 " + s + "px Cairo, sans-serif";
@@ -844,69 +866,137 @@ function stSparkle(ctx, x, y, s, col){
   ctx.lineTo(x, y + s); ctx.lineTo(x - s*0.22, y + s*0.22); ctx.lineTo(x - s, y); ctx.lineTo(x - s*0.22, y - s*0.22);
   ctx.closePath(); ctx.fill();
 }
-function stPill(ctx, text, y){
+function stPill(ctx, text, y, stl){
   ctx.font = "900 42px Cairo, sans-serif";
   var w = Math.min(680, ctx.measureText(text).width + 56);
-  ctx.fillStyle = "rgba(15,15,15,0.88)";
+  ctx.fillStyle = stl ? stl.pill : "rgba(15,15,15,0.88)";
   ctx.beginPath(); ctx.roundRect((720 - w)/2, y, w, 76, 30); ctx.fill();
-  ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = stl ? stl.pillTx : "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(text, 360, y + 40);
 }
+var ST_STYLES = {
+  stick:  { bg:"#F3EEE0", bg2:"#F3EEE0", ink:"#141414", accent:"#E41E2C", accent2:"#F2A614", chr:"stick", pill:"rgba(15,15,15,0.88)", pillTx:"#FFFFFF", card:"#FFFFFF" },
+  bighead:{ bg:"#F6E7D8", bg2:"#F6E7D8", ink:"#2A1A12", accent:"#E86A17", accent2:"#286EDE", chr:"big", pill:"rgba(42,26,18,0.88)", pillTx:"#FFFFFF", card:"#FFFFFF" },
+  text:   { bg:"#20306E", bg2:"#3A1C71", ink:"#FFFFFF", accent:"#FFD23F", accent2:"#FF5D8F", chr:"none", pill:"rgba(0,0,0,0.35)", pillTx:"#FFFFFF", card:"rgba(255,255,255,0.14)" },
+  dark:   { bg:"#0B0B10", bg2:"#0B0B10", ink:"#F5F5F5", accent:"#22E584", accent2:"#22B8E5", chr:"none", pill:"rgba(255,255,255,0.10)", pillTx:"#FFFFFF", card:"rgba(255,255,255,0.08)" },
+  color:  { bg:"#FFD23F", bg2:"#FF9E3F", ink:"#1D1D1D", accent:"#E41E2C", accent2:"#286EDE", chr:"none", pill:"rgba(29,29,29,0.9)", pillTx:"#FFFFFF", card:"#FFFFFF" }
+};
+function stBigFace(ctx, x, y, r, kind){
+  ctx.fillStyle = "#2A1A12"; ctx.strokeStyle = "#2A1A12";
+  if (kind === "happy"){
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(x - r*0.34, y - r*0.12, r*0.17, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + r*0.34, y - r*0.12, r*0.17, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y + r*0.08, r*0.42, 0.1*Math.PI, 0.9*Math.PI); ctx.stroke();
+  } else if (kind === "wow"){
+    [-0.34, 0.34].forEach(function(ox){
+      ctx.beginPath(); ctx.ellipse(x + ox*r, y - r*0.18, r*0.13, r*0.19, 0, 0, 7); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = "#2A1A12"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + ox*r, y - r*0.14, r*0.06, 0, 7); ctx.fillStyle = "#2A1A12"; ctx.fill();
+    });
+    ctx.beginPath(); ctx.ellipse(x, y + r*0.34, r*0.16, r*0.21, 0, 0, 7); ctx.fillStyle = "#2A1A12"; ctx.fill();
+  } else {
+    [-0.3, 0.3].forEach(function(ox){ ctx.beginPath(); ctx.arc(x + ox*r, y - r*0.16, r*0.07, 0, 7); ctx.fillStyle = "#2A1A12"; ctx.fill(); });
+    ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(x, y + r*0.02, r*0.5, 0.12*Math.PI, 0.88*Math.PI); ctx.stroke();
+  }
+}
+function stBig(ctx, x, gy, t, kind, arm, jump){
+  var r = 92, hipY = gy - 120 - jump, hy = hipY - r - 34, sy = hipY - 18;
+  ctx.lineCap = "round"; ctx.strokeStyle = "#2A1A12"; ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(x - 22, hipY + 30); ctx.lineTo(x - 30, gy - jump);
+  ctx.moveTo(x + 22, hipY + 30); ctx.lineTo(x + 30, gy - jump);
+  ctx.stroke();
+  ctx.fillStyle = "#E86A17";
+  ctx.beginPath(); ctx.roundRect(x - 52, hipY - 40, 104, 78, 30); ctx.fill();
+  ctx.lineWidth = 5; ctx.stroke();
+  ctx.lineWidth = 15; ctx.beginPath();
+  if (arm === "wave"){ ctx.moveTo(x + 48, sy); ctx.lineTo(x + 105, sy - 70 + 22*Math.sin(t*7)); ctx.moveTo(x - 48, sy); ctx.lineTo(x - 88, sy + 44); }
+  else if (arm === "point"){ ctx.moveTo(x + 48, sy); ctx.lineTo(x + 118, sy - 26); ctx.moveTo(x - 48, sy); ctx.lineTo(x - 84, sy + 48); }
+  else if (arm === "cheer"){ ctx.moveTo(x - 48, sy); ctx.lineTo(x - 100, sy - 74); ctx.moveTo(x + 48, sy); ctx.lineTo(x + 100, sy - 74); }
+  else { ctx.moveTo(x + 48, sy); ctx.lineTo(x + 92, sy - 22); ctx.lineTo(x + 92, sy - 58); ctx.moveTo(x - 48, sy); ctx.lineTo(x - 84, sy + 46); }
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, hy, r, 0, 7); ctx.fillStyle = "#FFE3C2"; ctx.fill();
+  ctx.lineWidth = 7; ctx.strokeStyle = "#2A1A12"; ctx.stroke();
+  stBigFace(ctx, x, hy, r, kind);
+}
+function stDecor(ctx, t, stl){
+  [[80, 180], [640, 140], [120, 700], [620, 760], [360, 120], [60, 430], [660, 470]].forEach(function(d, i){
+    var yy = d[1] + 18*Math.sin(t*1.4 + i*1.7);
+    ctx.globalAlpha = 0.55;
+    if (i % 3 === 0) stSparkle(ctx, d[0], yy, 20, i % 2 ? stl.accent : stl.accent2);
+    else { ctx.fillStyle = i % 2 ? stl.accent : stl.accent2; ctx.beginPath(); ctx.arc(d[0], yy, 13, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  });
+}
 function stDraw(ctx, t, dur, o){
+  var stl = ST_STYLES[o.style] || ST_STYLES.stick;
   var p = t / dur, GY = 1010;
-  ctx.fillStyle = "#F3EEE0"; ctx.fillRect(0, 0, 720, 1280);
+  var gr = ctx.createLinearGradient(0, 0, 0, 1280);
+  gr.addColorStop(0, stl.bg); gr.addColorStop(1, stl.bg2);
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
   ctx.direction = "rtl";
   if (p < 0.25){
-    stText(ctx, 360, 150, o.title, 72, "#E41E2C");
-    stText(ctx, 360, 248, "فيديو جديد على القناة", 44, "#141414");
-    stMan(ctx, 360, GY, t, "happy", "wave", Math.abs(Math.sin(t*3))*10, 1);
-    stPill(ctx, o.title, 1075);
+    if (stl.chr === "none"){
+      stDecor(ctx, t, stl);
+      stText(ctx, 360, 470, o.title, 92, stl.ink);
+    } else {
+      stText(ctx, 360, 150, o.title, 72, stl.accent);
+      stText(ctx, 360, 248, "فيديو جديد على القناة", 44, stl.ink);
+      if (stl.chr === "big") stBig(ctx, 360, GY, t, "happy", "wave", Math.abs(Math.sin(t*3))*10);
+      else stMan(ctx, 360, GY, t, "happy", "wave", Math.abs(Math.sin(t*3))*10, 1);
+    }
+    stPill(ctx, (o.lines && o.lines[0]) || o.title, 1075, stl);
   } else if (p < 0.5){
     var lt = (p - 0.25) / 0.25;
-    stText(ctx, 360, 150, "واش راح تشوف", 60, "#141414");
-    stMan(ctx, 140, GY, t, "think", "point", 0, 0.82);
-    var parts = o.parts && o.parts.length ? o.parts : [o.idea || o.title];
-    [[300, "#E41E2C"], [520, "#286EDE"], [740, "#1EAE60"]].forEach(function(row, k){
-      var txt = parts[Math.min(k, parts.length - 1)];
-      if (lt > k * 0.28 && txt){
-        var s = Math.min(1, (lt - k*0.28) / 0.18);
+    stText(ctx, 360, 150, "واش راح تشوف", 58, stl.ink);
+    if (stl.chr === "stick") stMan(ctx, 140, GY, t, "think", "point", 0, 0.82);
+    else if (stl.chr === "big") stBig(ctx, 150, GY, t, "grin", "point", 0);
+    else stDecor(ctx, t, stl);
+    var wide = stl.chr === "none";
+    [o.lines[0], o.lines[1]].forEach(function(txt, k){
+      var y0 = k === 0 ? 330 : 570;
+      if (lt > k * 0.35 && txt){
+        var s = Math.min(1, (lt - k*0.35) / 0.2);
         ctx.save(); ctx.globalAlpha = s;
-        ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.roundRect(245, row[0], 445, 128, 26); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = row[1];
-        ctx.beginPath(); ctx.arc(650, row[0] + 64, 26, 0, 7); ctx.fill();
-        ctx.fillStyle = "#FFFFFF"; ctx.font = "900 34px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(String(k + 1), 650, row[0] + 66);
-        stText(ctx, 440, row[0] + 64, txt, 40, "#141414", 370);
+        ctx.fillStyle = stl.card; ctx.strokeStyle = stl.ink; ctx.lineWidth = wide ? 0 : 6;
+        ctx.beginPath(); ctx.roundRect(wide ? 60 : 245, y0, wide ? 600 : 445, 150, 26); ctx.fill();
+        if (!wide) ctx.stroke();
+        stText(ctx, wide ? 360 : 440, y0 + 75, txt, 44, wide ? stl.ink : "#141414", wide ? 540 : 380);
         ctx.restore();
       }
     });
-    stPill(ctx, "خليك معايا حتى النهاية", 1075);
+    stPill(ctx, "خليك معايا حتى النهاية", 1075, stl);
   } else if (p < 0.75){
     var lt2 = (p - 0.5) / 0.25;
     if (o.prize){
       ctx.direction = "ltr";
-      stText(ctx, 360, 185, o.prize, 150, "#F2A614");
+      stText(ctx, 360, 200, o.prize, 150, stl.accent2);
       ctx.direction = "rtl";
-      stText(ctx, 360, 335, "دينار للرابح", 62, "#141414");
+      stText(ctx, 360, 350, "دينار للرابح", 62, stl.ink);
     } else {
-      stText(ctx, 360, 185, "جديد", 130, "#F2A614");
-      stText(ctx, 360, 335, o.idea || o.title, 54, "#141414");
+      stText(ctx, 360, 260, o.lines[2] || "أحلى جزء في النهاية", 64, stl.accent);
     }
     [[90, 200, 30], [620, 260, 24], [120, 480, 20], [600, 520, 28], [350, 90, 18]].forEach(function(sp){
-      if (lt2 > 0.15) stSparkle(ctx, sp[0], sp[1], sp[2] + 6*Math.sin(t*6 + sp[0]), "#F2A614");
+      if (lt2 > 0.15) stSparkle(ctx, sp[0], sp[1], sp[2] + 6*Math.sin(t*6 + sp[0]), stl.accent2);
     });
-    stMan(ctx, 360, GY, t, "wow", "cheer", Math.abs(Math.sin(t*5)) * 55 * Math.min(1, lt2*3), 1);
-    stPill(ctx, o.prize ? "أحسن سؤال يربح الجائزة" : "أحلى جزء في النهاية", 1075);
+    if (stl.chr === "stick") stMan(ctx, 360, GY, t, "wow", "cheer", Math.abs(Math.sin(t*5)) * 55 * Math.min(1, lt2*3), 1);
+    else if (stl.chr === "big") stBig(ctx, 360, GY, t, "wow", "cheer", Math.abs(Math.sin(t*5)) * 55 * Math.min(1, lt2*3));
+    else stDecor(ctx, t, stl);
+    stPill(ctx, o.prize ? "أحسن سؤال يربح الجائزة" : "أحلى جزء في النهاية", 1075, stl);
   } else {
-    stText(ctx, 360, 140, "دورك الآن", 64, "#E41E2C");
-    stMan(ctx, 360, GY - 60, t, "grin", "thumb", Math.abs(Math.sin(t*3))*8, 0.92);
-    ctx.fillStyle = "#E41E2C";
-    ctx.beginPath(); ctx.roundRect(150, 1085, 420, 100, 50); ctx.fill();
-    stText(ctx, 360, 1138, "اشترك واكتب سؤالك", 44, "#FFFFFF");
+    stText(ctx, 360, 150, "دورك الآن", 64, stl.accent);
+    if (stl.chr === "stick") stMan(ctx, 360, GY - 60, t, "grin", "thumb", Math.abs(Math.sin(t*3))*8, 0.92);
+    else if (stl.chr === "big") stBig(ctx, 360, GY - 60, t, "grin", "thumb", Math.abs(Math.sin(t*3))*8);
+    else { stDecor(ctx, t, stl); stText(ctx, 360, 520, o.channel, 54, stl.ink); }
+    ctx.fillStyle = stl.accent;
+    ctx.beginPath(); ctx.roundRect(130, 1085, 460, 100, 50); ctx.fill();
+    stText(ctx, 360, 1138, o.cta || "اشترك الآن", 44, "#FFFFFF");
   }
-  ctx.fillStyle = "#78705E"; ctx.font = "900 27px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = stl.ink; ctx.font = "900 27px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(o.channel, 360, 1240);
+  ctx.globalAlpha = 1;
 }
 function stMusic(ac, dest){
   var out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
@@ -929,7 +1019,7 @@ function stMusic(ac, dest){
   }, 240);
   return { stop: function(){ clearInterval(timer); try { ac.close(); } catch(e){} } };
 }
-function stOpts(){ return { title: $("stTitle").value.trim() || "فيديو جديد", prize: $("stPrize").value.trim(), channel: $("stChannel").value.trim() || "قناتي", idea: stVideo.idea, parts: stVideo.parts }; }
+function stOpts(){ return { title: $("stTitle").value.trim() || "فيديو جديد", prize: $("stPrize").value.trim(), channel: $("stChannel").value.trim() || "قناتي", idea: stVideo.idea, parts: stVideo.parts, style: stStyle, lines: [$("stLine1").value.trim(), $("stLine2").value.trim(), $("stLine3").value.trim()], cta: $("stCta").value.trim() }; }
 function stStopAll(){
   if (stAnim) cancelAnimationFrame(stAnim); stAnim = null;
   if (stMusicObj){ stMusicObj.stop(); stMusicObj = null; }
@@ -959,6 +1049,11 @@ function openStudio(v){
   $("stTitle").value = short || v.title;
   $("stPrize").value = digits;
   $("stChannel").value = (window.ytChannel && ytChannel.title) ? ytChannel.title : "قناتي";
+  $("stLine1").value = parts[0] || "";
+  $("stLine2").value = parts[1] || "";
+  $("stLine3").value = parts[2] || "";
+  $("stCta").value = "اشترك واكتب تعليقك";
+  stSetStyle("stick");
   $("stResult").innerHTML = ""; $("stMsg").textContent = "";
   $("studioOverlay").classList.add("on");
   stStopAll(); stPreview();
