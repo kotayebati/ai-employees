@@ -488,6 +488,30 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
     <input class="inp" id="stLine2">
     <label class="lbl" for="stLine3">السطر الثالث</label>
     <input class="inp" id="stLine3">
+    <div style="border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:12px">
+      <b>🤖 صور بالذكاء الاصطناعي (مجاني)</b>
+      <p class="small mut" style="line-height:1.9">اضغط الزر: نولّد 4 صور حقيقية لفيديوك من خدمة ذكاء اصطناعي مجانية على الإنترنت، وتصبح هي مشاهد الفيديو. اضغط أي صورة بعدها لتبديلها بصورة جديدة ولا ارفع صورة من هاتفك.</p>
+      <label class="lbl" for="stImgStyle">أسلوب الصور</label>
+      <select class="inp" id="stImgStyle">
+        <option value="cartoon">كرتون</option>
+        <option value="realistic">واقعي</option>
+        <option value="anime">أنمي</option>
+        <option value="3d">ثلاثي الأبعاد</option>
+        <option value="cinematic">سينمائي</option>
+      </select>
+      <button class="btn btn-red btn-block" id="btnGenImgs" type="button" style="margin-top:10px">🤖 ولّد الصور بالذكاء الاصطناعي</button>
+      <div id="stImgMsg" class="small" style="line-height:1.9;margin-top:8px"></div>
+      <div id="stThumbs" style="display:flex;gap:8px;margin-top:8px"></div>
+      <input type="file" id="stImgFile" accept="image/*" style="display:none">
+    </div>
+    <div style="border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:12px">
+      <b>🎙️ صوتك في الفيديو</b>
+      <p class="small mut" style="line-height:1.9">سجّل تعليقك بصوتك من الميكروفون ويدخل في الفيديو النهائي مع الموسيقى.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+        <button class="btn" id="btnVoice" type="button">🎙️ سجّل صوتك</button>
+        <span id="stVoiceMsg" class="small mut"></span>
+      </div>
+    </div>
     <label class="lbl" for="stPrize">الجائزة (رقم فقط — خليه فارغ إذا ما كاش جائزة)</label>
     <input class="inp" id="stPrize" inputmode="numeric" placeholder="1000">
     <label class="lbl" for="stChannel">اسم القناة</label>
@@ -805,6 +829,102 @@ function stSetStyle(s){
   document.querySelectorAll(".st-style").forEach(function(b){ b.classList.toggle("btn-red", b.getAttribute("data-style") === s); });
 }
 document.querySelectorAll(".st-style").forEach(function(b){ b.addEventListener("click", function(){ stSetStyle(b.getAttribute("data-style")); }); });
+/* ===== صور الذكاء الاصطناعي المجانية + تسجيل الصوت ===== */
+var stImgs = [null, null, null, null], stImgPrompts = [], stImgBusy = false, stThumbTarget = 0;
+var stVoiceBlob = null, stVoiceRec = null, stVoiceChunks = [];
+var ST_IMG_STYLES = { cartoon: "flat cartoon illustration, vibrant colors", realistic: "photorealistic detailed photograph", anime: "anime style illustration", "3d": "3d pixar style render", cinematic: "cinematic film still, dramatic lighting" };
+function stPolUrl(prompt, seed){ return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=576&height=1024&nologo=true&seed=" + seed; }
+function stLoadImg(url, tries){
+  return new Promise(function(resolve, reject){
+    var img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = function(){ resolve(img); };
+    img.onerror = function(){
+      if (tries > 0) setTimeout(function(){ stLoadImg(url, tries - 1).then(resolve, reject); }, 6000);
+      else reject(new Error("img"));
+    };
+    img.src = url;
+  });
+}
+function stRenderThumbs(){
+  var box = $("stThumbs"); if (!box) return;
+  box.innerHTML = "";
+  stImgs.forEach(function(im, i){
+    var d = document.createElement("div");
+    d.style.cssText = "flex:1;aspect-ratio:9/16;border-radius:10px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer";
+    if (im){ d.style.border = "2px solid var(--green)"; d.innerHTML = '<img src="' + im.src + '" style="width:100%;height:100%;object-fit:cover" alt="">'; }
+    else d.innerHTML = '<span class="small mut">صورة ' + (i + 1) + '</span>';
+    d.addEventListener("click", function(){ stThumbAction(i); });
+    box.appendChild(d);
+  });
+}
+function stThumbAction(i){
+  if (stImgBusy) return;
+  if (window.confirm("الصورة " + (i + 1) + ":\n\nاضغط «موافق» = صورة جديدة بالذكاء الاصطناعي\nاضغط «إلغاء» = ارفع صورة من هاتفي")) stRegenImg(i);
+  else { stThumbTarget = i; $("stImgFile").click(); }
+}
+$("stImgFile").addEventListener("change", function(){
+  var f = this.files && this.files[0]; this.value = "";
+  if (!f) return;
+  var img = new Image();
+  img.onload = function(){ stImgs[stThumbTarget] = img; stRenderThumbs(); };
+  img.src = URL.createObjectURL(f);
+});
+function stRegenImg(i){
+  var prompt = stImgPrompts[i] || ((stVideo.idea || $("stTitle").value || "cartoon scene") + ", " + (ST_IMG_STYLES[$("stImgStyle").value] || ST_IMG_STYLES.cartoon) + ", vertical composition");
+  stImgBusy = true; $("stImgMsg").textContent = "راهو يولّد الصورة " + (i + 1) + "…";
+  stLoadImg(stPolUrl(prompt, Math.floor(Math.random() * 99999)), 3).then(function(img){
+    stImgs[i] = img; stImgBusy = false; $("stImgMsg").textContent = "توجدت الصورة " + (i + 1) + " ✓"; stRenderThumbs();
+  }).catch(function(){ stImgBusy = false; $("stImgMsg").textContent = "الخدمة مشغولة درك — عاود بعد ثواني."; });
+}
+$("btnGenImgs").addEventListener("click", function(){
+  if (stImgBusy) return;
+  var idea = stVideo.idea || $("stTitle").value.trim();
+  if (!idea){ $("stImgMsg").textContent = "اكتب عنوان الفيديو أولًا."; return; }
+  stImgBusy = true; $("btnGenImgs").disabled = true;
+  $("stImgMsg").textContent = "راهو يحضّر أوصاف الصور…";
+  var styleEn = ST_IMG_STYLES[$("stImgStyle").value] || ST_IMG_STYLES.cartoon;
+  askGemini("You write image prompts. Reply with exactly 4 lines, each one a detailed English image prompt for a vertical video scene. No numbering, no extra text.", [{ role: "user", parts: [{ text: "Video idea (Arabic): " + idea + "\nVisual style: " + styleEn + "\nWrite the 4 scene prompts now." }] }], 500)
+  .then(function(txt){
+    var lines = txt.split("\n").map(function(s){ return s.replace(/^\s*[0-9]+[.)\-]\s*/, "").trim(); }).filter(function(s){ return s.length > 10; });
+    if (lines.length < 4) throw new Error("few");
+    stImgPrompts = lines.slice(0, 4);
+  })
+  .catch(function(){
+    stImgPrompts = [0, 1, 2, 3].map(function(k){ return idea + ", scene " + (k + 1) + ", " + styleEn + ", vertical composition"; });
+  })
+  .then(function(){
+    var chain = Promise.resolve();
+    stImgPrompts.forEach(function(pr, i){
+      chain = chain.then(function(){
+        $("stImgMsg").textContent = "راهو يولّد الصورة " + (i + 1) + " من 4…";
+        return stLoadImg(stPolUrl(pr, Math.floor(Math.random() * 99999)), 3).then(function(img){ stImgs[i] = img; stRenderThumbs(); });
+      });
+    });
+    return chain;
+  })
+  .then(function(){ stImgBusy = false; $("btnGenImgs").disabled = false; $("stImgMsg").textContent = "توجدت الصور ✓ — شوف المعاينة ولا سجّل الفيديو."; })
+  .catch(function(){ stImgBusy = false; $("btnGenImgs").disabled = false; $("stImgMsg").textContent = "الخدمة مشغولة درك — عاود بعد ثواني."; });
+});
+$("btnVoice").addEventListener("click", function(){
+  if (stVoiceRec){ try { stVoiceRec.stop(); } catch(e){} return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ $("stVoiceMsg").textContent = "الميكروفون غير متاح في هاذ المتصفح."; return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+    stVoiceChunks = [];
+    try { stVoiceRec = new MediaRecorder(stream); }
+    catch(e){ $("stVoiceMsg").textContent = "التسجيل الصوتي غير مدعوم هنا."; stream.getTracks().forEach(function(tr){ tr.stop(); }); return; }
+    stVoiceRec.ondataavailable = function(ev){ if (ev.data && ev.data.size) stVoiceChunks.push(ev.data); };
+    stVoiceRec.onstop = function(){
+      stream.getTracks().forEach(function(tr){ tr.stop(); });
+      stVoiceBlob = new Blob(stVoiceChunks, { type: stVoiceRec.mimeType || "audio/webm" });
+      stVoiceRec = null;
+      $("btnVoice").textContent = "🎙️ سجّل صوتك";
+      $("stVoiceMsg").textContent = "الصوت جاهز ✓ — راح يدخل في الفيديو.";
+    };
+    stVoiceRec.start();
+    $("btnVoice").textContent = "⏹️ وقّف التسجيل";
+    $("stVoiceMsg").textContent = "راهو يسجل صوتك… اضغط وقّف كي تكمل.";
+  }).catch(function(){ $("stVoiceMsg").textContent = "ما قدرش يوصل للميكروفون — اسمح بالميكروفون من إعدادات المتصفح."; });
+});
 function stFit(ctx, text, maxW, base, min){
   var s = base;
   ctx.font = "900 " + s + "px Cairo, sans-serif";
@@ -936,6 +1056,27 @@ function stDraw(ctx, t, dur, o){
   gr.addColorStop(0, stl.bg); gr.addColorStop(1, stl.bg2);
   ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
   ctx.direction = "rtl";
+  var sceneIdx = p < 0.25 ? 0 : p < 0.5 ? 1 : p < 0.75 ? 2 : 3;
+  var sceneImg = stImgs[sceneIdx];
+  if (sceneImg){
+    var ltS = (p * 4) % 1;
+    var iw = sceneImg.naturalWidth || sceneImg.width, ih = sceneImg.naturalHeight || sceneImg.height;
+    var zoom = 1.10 + 0.10 * ltS;
+    var scv = Math.max(720 / iw, 1280 / ih) * zoom;
+    var dw = iw * scv, dh = ih * scv;
+    ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, 720, 1280);
+    ctx.drawImage(sceneImg, (720 - dw) / 2, (1280 - dh) / 2 + (ltS - 0.5) * 24, dw, dh);
+    var grd = ctx.createLinearGradient(0, 760, 0, 1280);
+    grd.addColorStop(0, "rgba(0,0,0,0)"); grd.addColorStop(1, "rgba(0,0,0,0.80)");
+    ctx.fillStyle = grd; ctx.fillRect(0, 760, 720, 520);
+    var cap = sceneIdx === 0 ? o.title : sceneIdx === 1 ? (o.lines[0] || o.title) : sceneIdx === 2 ? (o.prize ? o.prize + " دج للرابح" : (o.lines[1] || o.lines[2] || "")) : (o.cta || "اشترك الآن");
+    ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 14;
+    if (cap) stText(ctx, 360, sceneIdx === 0 ? 1060 : 1110, cap, sceneIdx === 0 ? 78 : 58, "#FFFFFF");
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "900 27px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(o.channel, 360, 1240);
+    return;
+  }
   if (p < 0.25){
     if (stl.chr === "none"){
       stDecor(ctx, t, stl);
@@ -998,8 +1139,8 @@ function stDraw(ctx, t, dur, o){
   ctx.fillText(o.channel, 360, 1240);
   ctx.globalAlpha = 1;
 }
-function stMusic(ac, dest){
-  var out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
+function stMusic(ac, dest, vol){
+  var out = ac.createGain(); out.gain.value = (vol == null ? 0.5 : vol); out.connect(ac.destination);
   if (dest) out.connect(dest);
   var notes = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 784, 659, 587];
   var bass = [131, 98, 110, 98], step = 0;
@@ -1054,6 +1195,9 @@ function openStudio(v){
   $("stLine3").value = parts[2] || "";
   $("stCta").value = "اشترك واكتب تعليقك";
   stSetStyle("stick");
+  stImgs = [null, null, null, null]; stImgPrompts = []; stVoiceBlob = null;
+  stRenderThumbs();
+  $("stImgMsg").textContent = ""; $("stVoiceMsg").textContent = "";
   $("stResult").innerHTML = ""; $("stMsg").textContent = "";
   $("studioOverlay").classList.add("on");
   stStopAll(); stPreview();
@@ -1068,7 +1212,17 @@ $("btnRecord").addEventListener("click", function(){
   var ctx = cv.getContext("2d");
   var AC = window.AudioContext || window.webkitAudioContext;
   var ac = new AC(), dest = ac.createMediaStreamDestination();
-  stMusicObj = stMusic(ac, dest);
+  stMusicObj = stMusic(ac, dest, stVoiceBlob ? 0.16 : 0.5);
+  if (stVoiceBlob){
+    stVoiceBlob.arrayBuffer().then(function(buf){
+      ac.decodeAudioData(buf).then(function(audio){
+        var src = ac.createBufferSource(); src.buffer = audio;
+        var g = ac.createGain(); g.gain.value = 1.0;
+        src.connect(g); g.connect(dest); g.connect(ac.destination);
+        src.start(ac.currentTime + 0.15);
+      }).catch(function(){});
+    }).catch(function(){});
+  }
   var stream = new MediaStream();
   cv.captureStream(30).getVideoTracks().forEach(function(tr){ stream.addTrack(tr); });
   dest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
