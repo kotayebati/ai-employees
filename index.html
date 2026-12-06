@@ -782,6 +782,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h){ this.rect(x, y, w, h); return this; };
 }
 var STUDIO_DUR = 16, stAnim = null, stRec = null, stMusicObj = null;
+var stVideo = { idea: "", parts: [] };
 function stFit(ctx, text, maxW, base, min){
   var s = base;
   ctx.font = "900 " + s + "px Cairo, sans-serif";
@@ -857,22 +858,30 @@ function stDraw(ctx, t, dur, o){
   ctx.direction = "rtl";
   if (p < 0.25){
     stText(ctx, 360, 150, o.title, 72, "#E41E2C");
-    stText(ctx, 360, 248, "جبت لكم تحدي جديد", 44, "#141414");
+    stText(ctx, 360, 248, "فيديو جديد على القناة", 44, "#141414");
     stMan(ctx, 360, GY, t, "happy", "wave", Math.abs(Math.sin(t*3))*10, 1);
     stPill(ctx, o.title, 1075);
   } else if (p < 0.5){
     var lt = (p - 0.25) / 0.25;
-    stText(ctx, 360, 150, "القاعدة ساهلة", 60, "#141414");
-    stMan(ctx, 215, GY, t, "think", "point", 0, 1);
-    [[430, 300, "#E41E2C"], [300, 520, "#286EDE"], [455, 720, "#1EAE60"]].forEach(function(sp, k){
-      if (lt > k * 0.28){
-        var s = Math.min(1, (lt - k*0.28) / 0.18), bw = 215*s, bh = 120*s;
+    stText(ctx, 360, 150, "واش راح تشوف", 60, "#141414");
+    stMan(ctx, 140, GY, t, "think", "point", 0, 0.82);
+    var parts = o.parts && o.parts.length ? o.parts : [o.idea || o.title];
+    [[300, "#E41E2C"], [520, "#286EDE"], [740, "#1EAE60"]].forEach(function(row, k){
+      var txt = parts[Math.min(k, parts.length - 1)];
+      if (lt > k * 0.28 && txt){
+        var s = Math.min(1, (lt - k*0.28) / 0.18);
+        ctx.save(); ctx.globalAlpha = s;
         ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.roundRect(sp[0], sp[1], bw, bh, 26); ctx.fill(); ctx.stroke();
-        if (s > 0.6){ ctx.fillStyle = sp[2]; ctx.font = "900 64px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", sp[0] + bw/2, sp[1] + bh/2 + 4); }
+        ctx.beginPath(); ctx.roundRect(245, row[0], 445, 128, 26); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = row[1];
+        ctx.beginPath(); ctx.arc(650, row[0] + 64, 26, 0, 7); ctx.fill();
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "900 34px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(k + 1), 650, row[0] + 66);
+        stText(ctx, 440, row[0] + 64, txt, 40, "#141414", 370);
+        ctx.restore();
       }
     });
-    stPill(ctx, "اكتب أي سؤال في التعليقات", 1075);
+    stPill(ctx, "خليك معايا حتى النهاية", 1075);
   } else if (p < 0.75){
     var lt2 = (p - 0.5) / 0.25;
     if (o.prize){
@@ -881,13 +890,14 @@ function stDraw(ctx, t, dur, o){
       ctx.direction = "rtl";
       stText(ctx, 360, 335, "دينار للرابح", 62, "#141414");
     } else {
-      stText(ctx, 360, 200, "هدية قيمة للرابح", 66, "#F2A614");
+      stText(ctx, 360, 185, "جديد", 130, "#F2A614");
+      stText(ctx, 360, 335, o.idea || o.title, 54, "#141414");
     }
     [[90, 200, 30], [620, 260, 24], [120, 480, 20], [600, 520, 28], [350, 90, 18]].forEach(function(sp){
       if (lt2 > 0.15) stSparkle(ctx, sp[0], sp[1], sp[2] + 6*Math.sin(t*6 + sp[0]), "#F2A614");
     });
     stMan(ctx, 360, GY, t, "wow", "cheer", Math.abs(Math.sin(t*5)) * 55 * Math.min(1, lt2*3), 1);
-    stPill(ctx, o.prize ? "أحسن سؤال يربح الجائزة" : "أحسن سؤال يربح الهدية", 1075);
+    stPill(ctx, o.prize ? "أحسن سؤال يربح الجائزة" : "أحلى جزء في النهاية", 1075);
   } else {
     stText(ctx, 360, 140, "دورك الآن", 64, "#E41E2C");
     stMan(ctx, 360, GY - 60, t, "grin", "thumb", Math.abs(Math.sin(t*3))*8, 0.92);
@@ -919,7 +929,7 @@ function stMusic(ac, dest){
   }, 240);
   return { stop: function(){ clearInterval(timer); try { ac.close(); } catch(e){} } };
 }
-function stOpts(){ return { title: $("stTitle").value.trim() || "فيديو جديد", prize: $("stPrize").value.trim(), channel: $("stChannel").value.trim() || "قناتي" }; }
+function stOpts(){ return { title: $("stTitle").value.trim() || "فيديو جديد", prize: $("stPrize").value.trim(), channel: $("stChannel").value.trim() || "قناتي", idea: stVideo.idea, parts: stVideo.parts }; }
 function stStopAll(){
   if (stAnim) cancelAnimationFrame(stAnim); stAnim = null;
   if (stMusicObj){ stMusicObj.stop(); stMusicObj = null; }
@@ -936,6 +946,14 @@ function stPreview(){
   stAnim = requestAnimationFrame(loop);
 }
 function openStudio(v){
+  var parts = [];
+  (v.script || "").split("\n").forEach(function(ln){
+    if (ln.indexOf("الجزء") >= 0){
+      var seg = ln.split(":").slice(1).join(":").trim();
+      if (seg) parts.push(seg.length > 34 ? seg.slice(0, 34) : seg);
+    }
+  });
+  stVideo = { idea: v.idea || "", parts: parts.slice(0, 3) };
   var digits = (v.title.match(/[0-9]+/) || [""])[0];
   var short = v.title.replace(/\s*بـ?\s*[0-9]+\s*دج.*$/, "").trim();
   $("stTitle").value = short || v.title;
