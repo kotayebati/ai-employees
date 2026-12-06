@@ -837,7 +837,17 @@ function stPolUrl(prompt, seed){ return "https://image.pollinations.ai/prompt/" 
 function stLoadImg(url, tries){
   return new Promise(function(resolve, reject){
     var img = new Image(); img.crossOrigin = "anonymous";
-    img.onload = function(){ resolve(img); };
+    img.onload = function(){
+      if (img.naturalWidth >= img.naturalHeight){
+        /* الخدمة المجانية ترجع صورة «وصلت للحد» العرضية بدل الصورة الحقيقية عند الضغط عليها بسرعة — لا نقبلها ونعاود بعد انتظار */
+        if (tries > 0){
+          var m = $("stImgMsg"); if (m) m.textContent = "الخدمة المجانية وصلت حدّها — ننتظر قليلًا ونعاود وحدنا…";
+          setTimeout(function(){ stLoadImg(url + "&cb=" + Date.now(), tries - 1).then(resolve, reject); }, 45000);
+        } else reject(new Error("limit"));
+        return;
+      }
+      resolve(img);
+    };
     img.onerror = function(){
       if (tries > 0) setTimeout(function(){ stLoadImg(url, tries - 1).then(resolve, reject); }, 6000);
       else reject(new Error("img"));
@@ -845,6 +855,7 @@ function stLoadImg(url, tries){
     img.src = url;
   });
 }
+function stWait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function stRenderThumbs(){
   var box = $("stThumbs"); if (!box) return;
   box.innerHTML = "";
@@ -872,7 +883,7 @@ $("stImgFile").addEventListener("change", function(){
 function stRegenImg(i){
   var prompt = stImgPrompts[i] || ((stVideo.idea || $("stTitle").value || "cartoon scene") + ", " + (ST_IMG_STYLES[$("stImgStyle").value] || ST_IMG_STYLES.cartoon) + ", vertical composition");
   stImgBusy = true; $("stImgMsg").textContent = "راهو يولّد الصورة " + (i + 1) + "…";
-  stLoadImg(stPolUrl(prompt, Math.floor(Math.random() * 99999)), 3).then(function(img){
+  stLoadImg(stPolUrl(prompt, Math.floor(Math.random() * 99999)), 4).then(function(img){
     stImgs[i] = img; stImgBusy = false; $("stImgMsg").textContent = "توجدت الصورة " + (i + 1) + " ✓"; stRenderThumbs();
   }).catch(function(){ stImgBusy = false; $("stImgMsg").textContent = "الخدمة مشغولة درك — عاود بعد ثواني."; });
 }
@@ -897,7 +908,8 @@ $("btnGenImgs").addEventListener("click", function(){
     stImgPrompts.forEach(function(pr, i){
       chain = chain.then(function(){
         $("stImgMsg").textContent = "راهو يولّد الصورة " + (i + 1) + " من 4…";
-        return stLoadImg(stPolUrl(pr, Math.floor(Math.random() * 99999)), 3).then(function(img){ stImgs[i] = img; stRenderThumbs(); });
+        var job = stLoadImg(stPolUrl(pr, Math.floor(Math.random() * 99999)), 4).then(function(img){ stImgs[i] = img; stRenderThumbs(); });
+        return i < 3 ? job.then(function(){ return stWait(10000); }) : job;
       });
     });
     return chain;
