@@ -468,6 +468,29 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px;font-w
   </div>
 </div>
 
+<div class="overlay" id="studioOverlay">
+  <div class="modal" style="max-width:440px;text-align:start;max-height:92vh;overflow:auto">
+    <h2 style="font-size:20px;font-weight:900;margin-bottom:4px">🎥 استوديو الفيديو الحقيقي</h2>
+    <p class="small mut" style="line-height:1.9">يصنع ملف فيديو فعلي داخل هاتفك: رسوم ستيك مان متحركة + موسيقى + عناوين مكتوبة داخل الفيديو. الفيديو بلا تعليق صوتي — تقدر تزيد صوتك في CapCut إذا حبيت.</p>
+    <label class="lbl" for="stTitle">العنوان داخل الفيديو</label>
+    <input class="inp" id="stTitle">
+    <label class="lbl" for="stPrize">الجائزة (رقم فقط — خليه فارغ إذا ما كاش جائزة)</label>
+    <input class="inp" id="stPrize" inputmode="numeric" placeholder="1000">
+    <label class="lbl" for="stChannel">اسم القناة</label>
+    <input class="inp" id="stChannel">
+    <div style="text-align:center;margin-top:12px">
+      <canvas id="stCanvas" width="720" height="1280" style="width:min(300px,80vw);border-radius:16px;border:1px solid var(--border);background:#F3EEE0"></canvas>
+    </div>
+    <div id="stMsg" class="small" style="line-height:1.9;margin-top:10px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-red" id="btnRecord" type="button" style="flex:1;min-width:140px">⏺️ سجّل الفيديو</button>
+      <button class="btn" id="btnStudioClose" type="button">إغلاق</button>
+    </div>
+    <div id="stResult" style="margin-top:12px"></div>
+    <p class="small mut" style="line-height:1.9;margin-top:8px">بعد التسجيل اضغط «حمّل الفيديو» مباشرة — الملف لا يبقى محفوظًا داخل التطبيق بعد إغلاقه.</p>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -726,6 +749,7 @@ function videoCard(v, inResult){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
     (v.status !== "published" ? '<button class="btn btn-green btn-sm" type="button" data-act="publish" data-id="' + v.id + '">🚀 انشر ديركت</button>' : '<button class="btn btn-sm" type="button" data-act="draft" data-id="' + v.id + '">↩ رجعها مسودة</button>') +
     '<button class="btn btn-sm" type="button" data-act="edit" data-id="' + v.id + '">✏️ عدل قبل النشر</button>' +
+    '<button class="btn btn-sm" type="button" data-act="studio" data-id="' + v.id + '">🎥 فيديو حقيقي</button>' +
     '<button class="btn btn-sm" type="button" data-act="del" data-id="' + v.id + '">🗑️ احذف</button></div>' +
     '<div class="edit-zone"></div></div>';
 }
@@ -748,10 +772,226 @@ function bindVideoButtons(scope){
         if (b.getAttribute("data-arm") === "1"){ S.videos = S.videos.filter(function(x){ return x.id !== v.id; }); save(); renderVideos(); if ($("genResult").querySelector("#card-" + v.id)) $("genResult").innerHTML = ""; toast("تحذف الفيديو"); }
         else { b.setAttribute("data-arm", "1"); b.textContent = "متأكد؟ احذف نهائيًا"; setTimeout(function(){ if (document.body.contains(b)){ b.removeAttribute("data-arm"); b.textContent = "🗑️ احذف"; } }, 3000); }
       }
+      if (act === "studio"){ openStudio(v); }
       if (act === "edit"){ openEditor(v, b.closest(".card")); }
     });
   });
 }
+/* ================= استوديو الفيديو الحقيقي ================= */
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h){ this.rect(x, y, w, h); return this; };
+}
+var STUDIO_DUR = 16, stAnim = null, stRec = null, stMusicObj = null;
+function stFit(ctx, text, maxW, base, min){
+  var s = base;
+  ctx.font = "900 " + s + "px Cairo, sans-serif";
+  while (ctx.measureText(text).width > maxW && s > min){ s -= 4; ctx.font = "900 " + s + "px Cairo, sans-serif"; }
+}
+function stText(ctx, cx, y, text, size, fill, maxW){
+  stFit(ctx, text, maxW || 660, size, 26);
+  ctx.fillStyle = fill; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, cx, y);
+}
+function stFace(ctx, x, y, r, kind){
+  ctx.strokeStyle = "#141414"; ctx.fillStyle = "#141414"; ctx.lineWidth = 6;
+  if (kind === "happy"){
+    ctx.beginPath(); ctx.arc(x - r*0.33, y - r*0.1, r*0.19, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + r*0.33, y - r*0.1, r*0.19, Math.PI, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y + r*0.05, r*0.42, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  } else if (kind === "wow"){
+    [-0.36, 0.36].forEach(function(ox){ ctx.beginPath(); ctx.arc(x + ox*r, y - r*0.2, r*0.13, 0, 7); ctx.fill(); });
+    ctx.beginPath(); ctx.ellipse(x, y + r*0.3, r*0.17, r*0.22, 0, 0, 7); ctx.fill();
+  } else if (kind === "think"){
+    ctx.beginPath(); ctx.arc(x - r*0.32, y - r*0.12, r*0.08, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + r*0.32, y - r*0.12, r*0.08, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - r*0.2, y + r*0.42); ctx.lineTo(x + r*0.25, y + r*0.42); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - r*0.55, y - r*0.45); ctx.lineTo(x - r*0.12, y - r*0.36); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(x - r*0.28, y - r*0.18, r*0.08, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + r*0.28, y - r*0.18, r*0.08, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r*0.5, 0.1*Math.PI, 0.9*Math.PI); ctx.stroke();
+  }
+}
+function stMan(ctx, x, gy, t, kind, arm, jump, sc){
+  var r = 66*sc, hipY = gy - 150*sc - jump, neckY = hipY - 120*sc, hy = neckY - r - 6*sc, sy = neckY + 18*sc;
+  ctx.strokeStyle = "#141414"; ctx.lineWidth = 13*sc; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, neckY); ctx.lineTo(x, hipY);
+  ctx.moveTo(x, hipY); ctx.lineTo(x - 52*sc, gy - jump);
+  ctx.moveTo(x, hipY); ctx.lineTo(x + 52*sc, gy - jump);
+  if (arm === "wave"){
+    ctx.moveTo(x, sy); ctx.lineTo(x + 95*sc, sy - 85*sc + 26*Math.sin(t*7));
+    ctx.moveTo(x, sy); ctx.lineTo(x - 70*sc, sy + 62*sc);
+  } else if (arm === "point"){
+    ctx.moveTo(x, sy); ctx.lineTo(x + 105*sc, sy - 38*sc);
+    ctx.moveTo(x, sy); ctx.lineTo(x - 64*sc, sy + 66*sc);
+  } else if (arm === "cheer"){
+    ctx.moveTo(x, sy); ctx.lineTo(x - 88*sc, sy - 88*sc);
+    ctx.moveTo(x, sy); ctx.lineTo(x + 88*sc, sy - 88*sc);
+  } else {
+    ctx.moveTo(x, sy); ctx.lineTo(x + 78*sc, sy - 30*sc); ctx.lineTo(x + 78*sc, sy - 66*sc);
+    ctx.moveTo(x, sy); ctx.lineTo(x - 66*sc, sy + 60*sc);
+  }
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, hy, r, 0, 7); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+  ctx.lineWidth = 8; ctx.stroke();
+  stFace(ctx, x, hy, r, kind);
+}
+function stSparkle(ctx, x, y, s, col){
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(x, y - s); ctx.lineTo(x + s*0.22, y - s*0.22); ctx.lineTo(x + s, y); ctx.lineTo(x + s*0.22, y + s*0.22);
+  ctx.lineTo(x, y + s); ctx.lineTo(x - s*0.22, y + s*0.22); ctx.lineTo(x - s, y); ctx.lineTo(x - s*0.22, y - s*0.22);
+  ctx.closePath(); ctx.fill();
+}
+function stPill(ctx, text, y){
+  ctx.font = "900 42px Cairo, sans-serif";
+  var w = Math.min(680, ctx.measureText(text).width + 56);
+  ctx.fillStyle = "rgba(15,15,15,0.88)";
+  ctx.beginPath(); ctx.roundRect((720 - w)/2, y, w, 76, 30); ctx.fill();
+  ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, 360, y + 40);
+}
+function stDraw(ctx, t, dur, o){
+  var p = t / dur, GY = 1010;
+  ctx.fillStyle = "#F3EEE0"; ctx.fillRect(0, 0, 720, 1280);
+  ctx.direction = "rtl";
+  if (p < 0.25){
+    stText(ctx, 360, 150, o.title, 72, "#E41E2C");
+    stText(ctx, 360, 248, "جبت لكم تحدي جديد", 44, "#141414");
+    stMan(ctx, 360, GY, t, "happy", "wave", Math.abs(Math.sin(t*3))*10, 1);
+    stPill(ctx, o.title, 1075);
+  } else if (p < 0.5){
+    var lt = (p - 0.25) / 0.25;
+    stText(ctx, 360, 150, "القاعدة ساهلة", 60, "#141414");
+    stMan(ctx, 215, GY, t, "think", "point", 0, 1);
+    [[430, 300, "#E41E2C"], [300, 520, "#286EDE"], [455, 720, "#1EAE60"]].forEach(function(sp, k){
+      if (lt > k * 0.28){
+        var s = Math.min(1, (lt - k*0.28) / 0.18), bw = 215*s, bh = 120*s;
+        ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(sp[0], sp[1], bw, bh, 26); ctx.fill(); ctx.stroke();
+        if (s > 0.6){ ctx.fillStyle = sp[2]; ctx.font = "900 64px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", sp[0] + bw/2, sp[1] + bh/2 + 4); }
+      }
+    });
+    stPill(ctx, "اكتب أي سؤال في التعليقات", 1075);
+  } else if (p < 0.75){
+    var lt2 = (p - 0.5) / 0.25;
+    if (o.prize){
+      ctx.direction = "ltr";
+      stText(ctx, 360, 185, o.prize, 150, "#F2A614");
+      ctx.direction = "rtl";
+      stText(ctx, 360, 335, "دينار للرابح", 62, "#141414");
+    } else {
+      stText(ctx, 360, 200, "هدية قيمة للرابح", 66, "#F2A614");
+    }
+    [[90, 200, 30], [620, 260, 24], [120, 480, 20], [600, 520, 28], [350, 90, 18]].forEach(function(sp){
+      if (lt2 > 0.15) stSparkle(ctx, sp[0], sp[1], sp[2] + 6*Math.sin(t*6 + sp[0]), "#F2A614");
+    });
+    stMan(ctx, 360, GY, t, "wow", "cheer", Math.abs(Math.sin(t*5)) * 55 * Math.min(1, lt2*3), 1);
+    stPill(ctx, o.prize ? "أحسن سؤال يربح الجائزة" : "أحسن سؤال يربح الهدية", 1075);
+  } else {
+    stText(ctx, 360, 140, "دورك الآن", 64, "#E41E2C");
+    stMan(ctx, 360, GY - 60, t, "grin", "thumb", Math.abs(Math.sin(t*3))*8, 0.92);
+    ctx.fillStyle = "#E41E2C";
+    ctx.beginPath(); ctx.roundRect(150, 1085, 420, 100, 50); ctx.fill();
+    stText(ctx, 360, 1138, "اشترك واكتب سؤالك", 44, "#FFFFFF");
+  }
+  ctx.fillStyle = "#78705E"; ctx.font = "900 27px Cairo, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(o.channel, 360, 1240);
+}
+function stMusic(ac, dest){
+  var out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
+  if (dest) out.connect(dest);
+  var notes = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 880, 784, 659, 587];
+  var bass = [131, 98, 110, 98], step = 0;
+  var timer = setInterval(function(){
+    var t0 = ac.currentTime;
+    var osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = "square"; osc.frequency.value = notes[step % notes.length];
+    g.gain.setValueAtTime(0.10, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+    osc.connect(g); g.connect(out); osc.start(t0); osc.stop(t0 + 0.24);
+    if (step % 4 === 0){
+      var b = ac.createOscillator(), bg = ac.createGain();
+      b.type = "triangle"; b.frequency.value = bass[(step/4) % 4];
+      bg.gain.setValueAtTime(0.22, t0); bg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+      b.connect(bg); bg.connect(out); b.start(t0); b.stop(t0 + 0.5);
+    }
+    step++;
+  }, 240);
+  return { stop: function(){ clearInterval(timer); try { ac.close(); } catch(e){} } };
+}
+function stOpts(){ return { title: $("stTitle").value.trim() || "فيديو جديد", prize: $("stPrize").value.trim(), channel: $("stChannel").value.trim() || "قناتي" }; }
+function stStopAll(){
+  if (stAnim) cancelAnimationFrame(stAnim); stAnim = null;
+  if (stMusicObj){ stMusicObj.stop(); stMusicObj = null; }
+  if (stRec && stRec.state !== "inactive"){ try { stRec.stop(); } catch(e){} }
+  stRec = null;
+}
+function stPreview(){
+  var cv = $("stCanvas"); if (!cv) return;
+  var ctx = cv.getContext("2d"), t0 = performance.now();
+  function loop(now){
+    stDraw(ctx, ((now - t0) / 1000) % STUDIO_DUR, STUDIO_DUR, stOpts());
+    stAnim = requestAnimationFrame(loop);
+  }
+  stAnim = requestAnimationFrame(loop);
+}
+function openStudio(v){
+  var digits = (v.title.match(/[0-9]+/) || [""])[0];
+  var short = v.title.replace(/\s*بـ?\s*[0-9]+\s*دج.*$/, "").trim();
+  $("stTitle").value = short || v.title;
+  $("stPrize").value = digits;
+  $("stChannel").value = (window.ytChannel && ytChannel.title) ? ytChannel.title : "قناتي";
+  $("stResult").innerHTML = ""; $("stMsg").textContent = "";
+  $("studioOverlay").classList.add("on");
+  stStopAll(); stPreview();
+}
+$("btnRecord").addEventListener("click", function(){
+  var cv = $("stCanvas"), msg = $("stMsg"), btn = $("btnRecord");
+  if (!cv.captureStream || !window.MediaRecorder){
+    msg.textContent = "متصفح هاتفك لا يدعم التسجيل من داخل التطبيق. جرّب فتح التطبيق من متصفح Chrome.";
+    return;
+  }
+  stStopAll(); $("stResult").innerHTML = "";
+  var ctx = cv.getContext("2d");
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ac = new AC(), dest = ac.createMediaStreamDestination();
+  stMusicObj = stMusic(ac, dest);
+  var stream = new MediaStream();
+  cv.captureStream(30).getVideoTracks().forEach(function(tr){ stream.addTrack(tr); });
+  dest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+  var mime = "";
+  ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].forEach(function(m){
+    if (!mime && MediaRecorder.isTypeSupported(m)) mime = m;
+  });
+  var chunks = [];
+  try { stRec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 }); }
+  catch(e){ stStopAll(); msg.textContent = "ما قدرش يبدا التسجيل في هاذ الجهاز."; return; }
+  stRec.ondataavailable = function(ev){ if (ev.data && ev.data.size) chunks.push(ev.data); };
+  btn.disabled = true;
+  var t0 = performance.now(), rec = stRec;
+  stRec.onstop = function(){
+    if (stMusicObj){ stMusicObj.stop(); stMusicObj = null; }
+    btn.disabled = false; stRec = null;
+    msg.textContent = "توجد الفيديو! حمّلو درك قبل ما تغلق التطبيق.";
+    var blob = new Blob(chunks, { type: mime || "video/webm" });
+    var url = URL.createObjectURL(blob);
+    var ext = (mime && mime.indexOf("mp4") >= 0) ? "mp4" : "webm";
+    $("stResult").innerHTML = '<video src="' + url + '" controls playsinline style="width:100%;border-radius:14px;background:#000"></video>' +
+      '<a class="btn btn-green btn-block" style="margin-top:10px;text-align:center" href="' + url + '" download="video-' + Date.now() + '.' + ext + '">⬇️ حمّل الفيديو</a>';
+    stPreview();
+  };
+  function loop(now){
+    var t = (now - t0) / 1000;
+    if (t >= STUDIO_DUR){ if (rec.state !== "inactive") rec.stop(); return; }
+    stDraw(ctx, t, STUDIO_DUR, stOpts());
+    msg.textContent = "راهو يسجل… باقي " + Math.ceil(STUDIO_DUR - t) + " ثا";
+    stAnim = requestAnimationFrame(loop);
+  }
+  stRec.start(250);
+  stAnim = requestAnimationFrame(loop);
+});
+$("btnStudioClose").addEventListener("click", function(){ stStopAll(); $("studioOverlay").classList.remove("on"); });
+
 function refreshVideoUI(){ renderVideos(); var gr = $("genResult"); if (gr.innerHTML){ var v = window._lastGenId ? findVideo(window._lastGenId) : S.videos[0]; if (v) renderGenResult(v); else gr.innerHTML = ""; } }
 function openEditor(v, card){
   var zone = card.querySelector(".edit-zone"); if (!zone) return;
